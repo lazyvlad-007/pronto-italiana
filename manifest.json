@@ -1,13 +1,13 @@
 {
-  "name": "Pronto! — Italiană Offline",
-  "short_name": "Pronto! IT",
-  "description": "Aplicație completă offline cu Spaced Repetition (SRS), Quiz, Scriere, Pronunție și Gramatică pentru limba italiană.",
+  "name": "Pronto — Italiană",
+  "short_name": "Pronto",
+  "description": "Aplicație minimalistă offline pentru limba italiană: lecții ghidate, SRS 3D, mod audio Hands-Free, povești bilingve, dialoguri și 16 verbe conjugate.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b1120",
-  "theme_color": "#0b1120",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
   "icons": [
     {
       "src": "icon-192.png",

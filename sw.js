@@ -1,14 +1,20 @@
-const CACHE_NAME = 'pronto-italiana-v2';
+const CACHE_NAME = 'pronto-italiana-v5';
 const CORE_ASSETS = [
-  './',
-  './index.html',
-  './styles.css',
-  './data.js',
-  './app.js',
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png'
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./storage.js",
+  "./sfx.js",
+  "./data-vocab.js",
+  "./data-drills.js",
+  "./data-immersion.js",
+  "./course-data.js",
+  "./app.js",
+  "./lesson.js",
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./apple-touch-icon.png"
 ];
 
 self.addEventListener('install', (event) => {
@@ -31,24 +37,18 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
-
       return fetch(event.request)
         .then((response) => {
-          if (!response || response.status !== 200 || response.type !== 'basic') {
-            return response;
-          }
+          if (!response || response.status !== 200 || response.type !== 'basic') return response;
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
           return response;
         })
         .catch(() => {
-          if (event.request.mode === 'navigate') {
-            return caches.match('./index.html');
-          }
+          if (event.request.mode === 'navigate') return caches.match('./index.html');
         });
     })
   );

@@ -1,84 +1,72 @@
 /* =========================================================
-   PRONTO! ITALIANA PRO — Application Engine
+   PRONTO! v5 — Focus Edition Core Application Engine
+   Apple-clean Dashboard, Daily Minutes Ring, SRS 3D Swipe,
+   Hands-Free Audio, Stories+Quiz, Chat RP, Verb Explorer,
+   Dictionary + Bulk Import, 91-Day Heatmap & Curriculum
    ========================================================= */
-
-const STORAGE_KEYS = {
-  VOCAB: 'pronto_it_vocab_v2',
-  SRS: 'pronto_it_srs_v2',
-  META: 'pronto_it_meta_v2',
-  SETTINGS: 'pronto_it_settings_v2'
-};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// --- Global App State ---
 let vocab = [];
-let srs = {}; // { [id]: { reps, interval, ease, nextReview, lapses } }
+let srs = {};
 let meta = {
-  xp: 0,
   streak: 0,
   lastStudyDate: null,
-  dailyLog: {}, // { 'YYYY-MM-DD': count }
-  totalReps: 0,
-  bestMatchTime: null
+  dailySeconds: {},    // { 'YYYY-MM-DD': secondsStudied }
+  completedNodes: [],  // ['u1_n1', ...]
+  completedStories: [],// ['st1', ...]
+  totalReps: 0
 };
 let settings = {
   theme: 'dark',
-  dailyGoal: 20,
-  autoSpeak: 'off',
-  direction: 'it-ro', // 'it-ro' | 'ro-it'
-  showPron: true
+  dailyGoalMins: 10,
+  autoSpeak: 'on',
+  sfx: 'on',
+  direction: 'it-ro'
 };
 
-// Study queue state
-let studyCategory = 'Toate';
-let studyQueue = [];
-let currentCard = null;
-let isCardFlipped = false;
-let freePracticeMode = false;
-
-// Practice hub state
-let practiceMode = 'quiz';
-let practiceCategory = 'Toate';
-let quizCurrent = null;
-let quizAnswered = false;
-let quizCombo = 0;
-let quizNum = 1;
-
-let typeCurrent = null;
-let typeAnswered = false;
-let typeScore = 0;
-let typeHintStep = 0;
-
-let matchPairs = [];
-let matchSelectedIt = null;
-let matchSelectedRo = null;
-let matchMatchedCount = 0;
-let matchStartTime = 0;
-let matchTimerId = null;
-
-// Vocab filter state
+// State
+let currentWotd = null;
+let activeLibTab = 'stories';
+let activeGrammarSec = 'verbs';
+let selectedVerbIdx = 0;
+let selectedVerbTense = 'Presente';
 let vocabFilter = 'Toate';
 
-// Speech voices cache
-let cachedItalianVoice = null;
+// Review Hub (SRS / Mixed / Audio)
+let activeReviewTab = 'srs';
+let srsCategory = 'Toate';
+let srsQueue = [];
+let srsCurrentCard = null;
+let srsFlipped = false;
+let srsLeechMode = false;
+let srsFreeMode = false;
 
-// --- Utility Functions ---
+// Hands-Free
+let hfCategory = 'Toate';
+let hfDeck = [];
+let hfIndex = 0;
+let hfPlaying = false;
+let hfSpeed = 1.0;
+let hfRunId = 0;
+
+// Story & Chat tracking
+let pendingPathNodeId = null;
+let currentStory = null;
+let showStoryTrans = false;
+let popupStoryWord = { it: '', ro: '' };
+let storyQuizState = {};
+
+// --- Utilities ---
 function todayKey() {
   const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function dateKeyOffset(daysAgo) {
   const d = new Date();
   d.setDate(d.getDate() - daysAgo);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function escapeHtml(str) {
@@ -100,18 +88,11 @@ function shuffle(arr) {
 }
 
 function normalizeStr(str) {
-  return String(str || '')
-    .toLowerCase()
-    .trim()
-    .replace(/[?!.,;:]/g, '')
-    .replace(/\s+/g, ' ');
+  return String(str || '').toLowerCase().trim().replace(/[?!.,;:]/g, '').replace(/\s+/g, ' ');
 }
 
 function stripAccents(str) {
-  return normalizeStr(str)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/['’`]/g, '');
+  return normalizeStr(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’`]/g, '');
 }
 
 function showToast(msg) {
@@ -122,38 +103,51 @@ function showToast(msg) {
   showToast._t = setTimeout(() => el.classList.remove('show'), 2300);
 }
 
-// --- Storage Load / Save ---
-function loadState() {
-  try {
-    const savedVocab = JSON.parse(localStorage.getItem(STORAGE_KEYS.VOCAB));
-    if (Array.isArray(savedVocab) && savedVocab.length > 0) {
-      // Merge any new default words that might not exist yet
-      const existingIds = new Set(savedVocab.map(w => w.id));
-      vocab = savedVocab.slice();
-      DEFAULT_VOCAB.forEach(w => {
-        if (!existingIds.has(w.id)) vocab.push(w);
-      });
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// --- Persistence ---
+async function initState() {
+  const saved = await ProntoDB.load();
+  if (saved) {
+    if (Array.isArray(saved.vocab) && saved.vocab.length > 0) {
+      const map = new Map(saved.vocab.map(w => [w.id, w]));
+      vocab = saved.vocab.slice();
+      DEFAULT_VOCAB.forEach(w => { if (!map.has(w.id)) vocab.push(w); });
     } else {
       vocab = DEFAULT_VOCAB.slice();
     }
-
-    const savedSrs = JSON.parse(localStorage.getItem(STORAGE_KEYS.SRS));
-    if (savedSrs && typeof savedSrs === 'object') srs = savedSrs;
-
-    const savedMeta = JSON.parse(localStorage.getItem(STORAGE_KEYS.META));
-    if (savedMeta && typeof savedMeta === 'object') {
-      meta = Object.assign(meta, savedMeta);
+    if (saved.srs && typeof saved.srs === 'object') srs = saved.srs;
+    if (saved.meta && typeof saved.meta === 'object') {
+      meta.streak = saved.meta.streak || 0;
+      meta.lastStudyDate = saved.meta.lastStudyDate || null;
+      meta.completedNodes = Array.isArray(saved.meta.completedNodes) ? saved.meta.completedNodes : [];
+      meta.completedStories = Array.isArray(saved.meta.completedStories) ? saved.meta.completedStories : [];
+      meta.totalReps = saved.meta.totalReps || 0;
+      meta.dailySeconds = saved.meta.dailySeconds || {};
+      // Convert legacy dailyLog XP/actions to approximate study seconds if migrating
+      if (saved.meta.dailyLog && Object.keys(meta.dailySeconds).length === 0) {
+        Object.entries(saved.meta.dailyLog).forEach(([k, v]) => {
+          if (v > 0) meta.dailySeconds[k] = Math.max(60, Number(v) * 12);
+        });
+      }
     }
-
-    const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS));
-    if (savedSettings && typeof savedSettings === 'object') {
-      settings = Object.assign(settings, savedSettings);
+    if (saved.settings && typeof saved.settings === 'object') {
+      settings.theme = saved.settings.theme || 'dark';
+      settings.dailyGoalMins = saved.settings.dailyGoalMins || 10;
+      settings.autoSpeak = saved.settings.autoSpeak || 'on';
+      settings.sfx = saved.settings.sfx || 'on';
+      settings.direction = saved.settings.direction || 'it-ro';
     }
-  } catch (e) {
+    if (saved.migrated) {
+      saveState();
+      setTimeout(() => showToast('Progresul anterior a fost păstrat'), 500);
+    }
+  } else {
     vocab = DEFAULT_VOCAB.slice();
   }
 
-  // Validate streak continuity
   const today = todayKey();
   const yesterday = dateKeyOffset(1);
   if (meta.lastStudyDate && meta.lastStudyDate !== today && meta.lastStudyDate !== yesterday) {
@@ -162,741 +156,31 @@ function loadState() {
 }
 
 function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEYS.VOCAB, JSON.stringify(vocab));
-    localStorage.setItem(STORAGE_KEYS.SRS, JSON.stringify(srs));
-    localStorage.setItem(STORAGE_KEYS.META, JSON.stringify(meta));
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
-  } catch (e) {
-    showToast('Eroare la salvarea locală');
-  }
+  ProntoDB.save({ vocab, srs, meta, settings });
 }
 
-function recordActivity(xpGain) {
+function recordStudyTime(seconds, reps = 1) {
   const today = todayKey();
   const yesterday = dateKeyOffset(1);
-
   if (meta.lastStudyDate !== today) {
-    if (meta.lastStudyDate === yesterday) {
-      meta.streak = (meta.streak || 0) + 1;
-    } else {
-      meta.streak = 1;
-    }
+    if (meta.lastStudyDate === yesterday) meta.streak = (meta.streak || 0) + 1;
+    else meta.streak = 1;
     meta.lastStudyDate = today;
   }
-
-  meta.xp = (meta.xp || 0) + xpGain;
-  meta.totalReps = (meta.totalReps || 0) + 1;
-  meta.dailyLog[today] = (meta.dailyLog[today] || 0) + 1;
+  meta.dailySeconds[today] = (meta.dailySeconds[today] || 0) + Math.max(5, Math.round(seconds));
+  meta.totalReps = (meta.totalReps || 0) + reps;
   saveState();
-  updateHeaderStats();
-}
-
-// --- Speech Synthesis (Italian Offline Audio) ---
-function initVoices() {
-  if (!('speechSynthesis' in window)) return;
-  const pickVoice = () => {
-    const voices = window.speechSynthesis.getVoices() || [];
-    const itVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('it'));
-    if (itVoices.length > 0) {
-      // Prefer enhanced / Alice / Luca / Federica on iOS
-      cachedItalianVoice =
-        itVoices.find(v => /alice|luca|federica|paola|samantha/i.test(v.name)) ||
-        itVoices.find(v => v.localService) ||
-        itVoices[0];
-    }
-  };
-  pickVoice();
-  window.speechSynthesis.onvoiceschanged = pickVoice;
-}
-
-function speakItalian(text, rate = 1.0) {
-  if (!('speechSynthesis' in window) || !text) {
-    showToast('Pronunția audio nu este suportată aici');
-    return;
-  }
-  try {
-    window.speechSynthesis.cancel();
-    // Clean slashes like "Scusa / Mi scusi" -> speak first or full naturally
-    const cleaned = text.replace(/\s*\/\s*/g, ', ');
-    const utter = new SpeechSynthesisUtterance(cleaned);
-    utter.lang = 'it-IT';
-    utter.rate = rate;
-    if (cachedItalianVoice) utter.voice = cachedItalianVoice;
-    window.speechSynthesis.speak(utter);
-  } catch (e) {
-    // Graceful silent fallback
-  }
-}
-
-function speakCurrent(rate = 1.0) {
-  if (!currentCard) return;
-  speakItalian(currentCard.it, rate);
-}
-
-function speakCurrentExample() {
-  if (!currentCard || !currentCard.exIt) return;
-  speakItalian(currentCard.exIt, 0.95);
-}
-
-function speakQuizWord(rate = 1.0) {
-  if (!quizCurrent) return;
-  speakItalian(quizCurrent.it, rate);
-}
-
-// --- Theme & Header ---
-function applySettingsUI() {
-  document.documentElement.setAttribute('data-theme', settings.theme === 'light' ? 'light' : 'dark');
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) {
-    metaTheme.setAttribute('content', settings.theme === 'light' ? '#f1f5f9' : '#0b1120');
-  }
-
-  document.getElementById('settingTheme').value = settings.theme;
-  document.getElementById('settingGoal').value = String(settings.dailyGoal);
-  document.getElementById('settingAutoSpeak').value = settings.autoSpeak;
-
-  document.getElementById('btnDirToggle').textContent = settings.direction === 'it-ro' ? 'IT → RO' : 'RO → IT';
-  document.getElementById('btnPronToggle').classList.toggle('active', settings.showPron);
-}
-
-function updateHeaderStats() {
   document.getElementById('hdrStreak').textContent = meta.streak || 0;
-  document.getElementById('hdrXp').textContent = meta.xp || 0;
-
-  const doneToday = meta.dailyLog[todayKey()] || 0;
-  const goal = settings.dailyGoal || 20;
-  const pct = Math.min(100, Math.round((doneToday / goal) * 100));
-  document.getElementById('dailyProgressText').textContent = `${doneToday} / ${goal}`;
-  document.getElementById('dailyProgressBar').style.width = `${pct}%`;
 }
 
-// --- Categories Helper ---
-function getAllCategories() {
-  const cats = new Set(['Toate']);
-  vocab.forEach(w => cats.add(w.cat || 'Personal'));
-  return Array.from(cats);
+function markNodeCompleted(nodeId, durationSec = 180) {
+  if (!meta.completedNodes.includes(nodeId)) meta.completedNodes.push(nodeId);
+  recordStudyTime(durationSec, 1);
 }
 
-function renderCategoryPills(containerId, activeCat, onSelect) {
-  const el = document.getElementById(containerId);
-  el.innerHTML = '';
-  getAllCategories().forEach(cat => {
-    const btn = document.createElement('button');
-    btn.className = 'chip' + (cat === activeCat ? ' active' : '');
-    btn.textContent = cat;
-    btn.onclick = () => onSelect(cat);
-    el.appendChild(btn);
-  });
-}
-
-// --- Navigation ---
-function switchView(viewName) {
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  const target = document.getElementById('view-' + viewName);
-  if (target) target.classList.add('active');
-
-  document.querySelectorAll('.nav-item').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.view === viewName);
-  });
-
-  if (viewName === 'study') {
-    buildStudyQueue();
-  } else if (viewName === 'practice') {
-    stopMatchTimer();
-    renderPracticeCategories();
-    if (practiceMode === 'quiz') nextQuizQuestion();
-    else if (practiceMode === 'type') nextTypingQuestion();
-    else if (practiceMode === 'match') startMatchGame();
-  } else if (viewName === 'vocab') {
-    renderVocabFilters();
-    renderVocabList();
-  } else if (viewName === 'grammar') {
-    renderGrammar('pronunciation');
-  } else if (viewName === 'stats') {
-    renderStatsView();
-  }
-}
-
-// =========================================================
-// VIEW 1: SRS FLASHCARD ENGINE
-// =========================================================
+// --- SRS & Curriculum Helpers ---
 function getCardSrs(id) {
   return srs[id] || { reps: 0, interval: 0, ease: 2.5, nextReview: 0, lapses: 0 };
-}
-
-function computeNextSrs(state, rating) {
-  const now = Date.now();
-  let { reps, interval, ease, lapses } = state;
-
-  if (rating === 0) {
-    // Again
-    return {
-      reps: 0,
-      interval: 0,
-      ease: Math.max(1.3, ease - 0.2),
-      lapses: (lapses || 0) + 1,
-      nextReview: now + 5 * 60 * 1000,
-      label: '5 min'
-    };
-  } else if (rating === 1) {
-    // Hard
-    const nextInt = reps <= 1 ? 0.5 : Math.max(1, Math.round(interval * 1.2));
-    return {
-      reps: Math.max(1, reps),
-      interval: nextInt,
-      ease: Math.max(1.3, ease - 0.15),
-      lapses: lapses || 0,
-      nextReview: now + nextInt * DAY_MS,
-      label: nextInt < 1 ? '12 ore' : `${nextInt} ${nextInt === 1 ? 'zi' : 'zile'}`
-    };
-  } else if (rating === 2) {
-    // Good
-    const nextReps = reps + 1;
-    let nextInt = 1;
-    if (nextReps === 1) nextInt = 1;
-    else if (nextReps === 2) nextInt = 3;
-    else nextInt = Math.max(4, Math.round(interval * ease));
-    return {
-      reps: nextReps,
-      interval: nextInt,
-      ease: ease,
-      lapses: lapses || 0,
-      nextReview: now + nextInt * DAY_MS,
-      label: `${nextInt} ${nextInt === 1 ? 'zi' : 'zile'}`
-    };
-  } else {
-    // Easy
-    const nextReps = reps + 1;
-    let nextInt = 4;
-    if (nextReps === 1) nextInt = 4;
-    else if (nextReps === 2) nextInt = 7;
-    else nextInt = Math.max(7, Math.round(interval * ease * 1.35));
-    return {
-      reps: nextReps,
-      interval: nextInt,
-      ease: Math.min(3.0, ease + 0.15),
-      lapses: lapses || 0,
-      nextReview: now + nextInt * DAY_MS,
-      label: `${nextInt} zile`
-    };
-  }
-}
-
-function buildStudyQueue() {
-  renderCategoryPills('studyCategoryPills', studyCategory, (cat) => {
-    studyCategory = cat;
-    freePracticeMode = false;
-    buildStudyQueue();
-  });
-
-  const now = Date.now();
-  const pool = studyCategory === 'Toate'
-    ? vocab
-    : vocab.filter(w => (w.cat || 'Personal') === studyCategory);
-
-  if (freePracticeMode) {
-    studyQueue = shuffle(pool);
-  } else {
-    const due = [];
-    const fresh = [];
-    pool.forEach(w => {
-      const st = srs[w.id];
-      if (!st) {
-        fresh.push(w);
-      } else if (st.nextReview <= now) {
-        due.push(w);
-      }
-    });
-    // Sort due by oldest due first, then take up to 15 new cards per session
-    due.sort((a, b) => (srs[a.id].nextReview || 0) - (srs[b.id].nextReview || 0));
-    studyQueue = due.concat(fresh.slice(0, 15));
-  }
-
-  showNextStudyCard();
-}
-
-function startExtraPractice() {
-  freePracticeMode = true;
-  buildStudyQueue();
-  showToast('Mod exersare liberă activat');
-}
-
-function showNextStudyCard() {
-  const container = document.getElementById('studyCardContainer');
-  const doneBox = document.getElementById('studyDoneBox');
-  const queueStatus = document.getElementById('queueStatus');
-
-  if (studyQueue.length === 0) {
-    currentCard = null;
-    container.classList.add('hidden');
-    doneBox.classList.remove('hidden');
-    queueStatus.textContent = '0 carduri rămase';
-    return;
-  }
-
-  container.classList.remove('hidden');
-  doneBox.classList.add('hidden');
-
-  currentCard = studyQueue[0];
-  isCardFlipped = false;
-
-  const cardEl = document.getElementById('flashcard3d');
-  cardEl.classList.remove('is-flipped');
-  document.getElementById('revealAction').classList.remove('hidden');
-  document.getElementById('ratingActions').classList.add('hidden');
-
-  const st = getCardSrs(currentCard.id);
-  const modeLabel = freePracticeMode ? 'Exersare liberă' : 'În coadă';
-  queueStatus.textContent = `${modeLabel}: ${studyQueue.length} ${studyQueue.length === 1 ? 'card' : 'carduri'}`;
-
-  const isItFront = settings.direction === 'it-ro';
-
-  // Badges
-  const frontLangBadge = document.getElementById('frontLangBadge');
-  const backLangBadge = document.getElementById('backLangBadge');
-  frontLangBadge.textContent = isItFront ? 'ITALIANĂ' : 'ROMÂNĂ';
-  frontLangBadge.className = 'pill-tag ' + (isItFront ? 'lang-it' : 'lang-ro');
-  backLangBadge.textContent = isItFront ? 'ROMÂNĂ' : 'ITALIANĂ';
-  backLangBadge.className = 'pill-tag ' + (isItFront ? 'lang-ro' : 'lang-it');
-
-  document.getElementById('frontCatBadge').textContent = currentCard.cat || 'Personal';
-  document.getElementById('frontLevelBadge').textContent = currentCard.level || 'A1';
-
-  const statusText = st.reps === 0 ? 'Nou' : (st.interval >= 7 ? 'Stăpânit' : `Nivel ${st.reps}`);
-  document.getElementById('backBoxBadge').textContent = statusText;
-
-  // Front content
-  document.getElementById('frontWord').textContent = isItFront ? currentCard.it : currentCard.ro;
-  const frontPronEl = document.getElementById('frontPron');
-  if (isItFront && settings.showPron && currentCard.pron) {
-    frontPronEl.textContent = `/${currentCard.pron}/`;
-    frontPronEl.classList.remove('hidden');
-  } else {
-    frontPronEl.classList.add('hidden');
-  }
-
-  // Hide audio on front if RO -> IT (don't spoil Italian word!)
-  document.getElementById('frontAudioGroup').style.visibility = isItFront ? 'visible' : 'hidden';
-
-  // Back content
-  document.getElementById('backWord').textContent = isItFront ? currentCard.ro : currentCard.it;
-  const backPronEl = document.getElementById('backPron');
-  if (!isItFront && settings.showPron && currentCard.pron) {
-    backPronEl.textContent = `/${currentCard.pron}/`;
-    backPronEl.classList.remove('hidden');
-  } else {
-    backPronEl.classList.add('hidden');
-  }
-
-  const exBox = document.getElementById('backExampleBox');
-  if (currentCard.exIt) {
-    document.getElementById('backExIt').textContent = currentCard.exIt;
-    document.getElementById('backExRo').textContent = currentCard.exRo || '';
-    exBox.classList.remove('hidden');
-  } else {
-    exBox.classList.add('hidden');
-  }
-
-  // Preview next SRS intervals on buttons
-  for (let r = 0; r <= 3; r++) {
-    const preview = computeNextSrs(st, r);
-    document.getElementById('int' + r).textContent = preview.label;
-  }
-
-  if (settings.autoSpeak === 'on' && isItFront) {
-    speakCurrent(1.0);
-  }
-}
-
-function flipCard() {
-  if (!currentCard) return;
-  isCardFlipped = !isCardFlipped;
-  document.getElementById('flashcard3d').classList.toggle('is-flipped', isCardFlipped);
-  document.getElementById('revealAction').classList.toggle('hidden', isCardFlipped);
-  document.getElementById('ratingActions').classList.toggle('hidden', !isCardFlipped);
-
-  if (isCardFlipped && settings.autoSpeak === 'on' && settings.direction === 'ro-it') {
-    speakCurrent(1.0);
-  }
-}
-
-function rateCard(rating) {
-  if (!currentCard) return;
-  const card = studyQueue.shift();
-  const prev = getCardSrs(card.id);
-  const next = computeNextSrs(prev, rating);
-
-  srs[card.id] = {
-    reps: next.reps,
-    interval: next.interval,
-    ease: next.ease,
-    nextReview: next.nextReview,
-    lapses: next.lapses
-  };
-
-  if (rating === 0) {
-    // Re-insert 2-3 positions ahead so the user sees it again soon
-    const pos = Math.min(3, studyQueue.length);
-    studyQueue.splice(pos, 0, card);
-  }
-
-  const xpMap = [2, 6, 10, 14];
-  recordActivity(xpMap[rating]);
-  showNextStudyCard();
-}
-
-function toggleDirection() {
-  settings.direction = settings.direction === 'it-ro' ? 'ro-it' : 'it-ro';
-  saveState();
-  applySettingsUI();
-  showNextStudyCard();
-}
-
-function togglePronHint() {
-  settings.showPron = !settings.showPron;
-  saveState();
-  applySettingsUI();
-  showNextStudyCard();
-}
-
-// Touch swipe support on flashcard (when flipped: left = Again, right = Good)
-(function initSwipe() {
-  let startX = 0;
-  let startY = 0;
-  document.addEventListener('touchstart', (e) => {
-    const scene = e.target.closest('.card-scene');
-    if (!scene) return;
-    startX = e.touches[0].clientX;
-    startY = e.touches[0].clientY;
-  }, { passive: true });
-
-  document.addEventListener('touchend', (e) => {
-    const scene = e.target.closest('.card-scene');
-    if (!scene || !currentCard || !isCardFlipped) return;
-    const dx = e.changedTouches[0].clientX - startX;
-    const dy = e.changedTouches[0].clientY - startY;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      if (dx > 0) rateCard(2);
-      else rateCard(0);
-    }
-  }, { passive: true });
-})();
-
-// =========================================================
-// VIEW 2: PRACTICE HUB (QUIZ / TYPING / MATCH)
-// =========================================================
-function getPracticePool() {
-  const pool = practiceCategory === 'Toate'
-    ? vocab
-    : vocab.filter(w => (w.cat || 'Personal') === practiceCategory);
-  return pool.length >= 4 ? pool : vocab;
-}
-
-function renderPracticeCategories() {
-  renderCategoryPills('practiceCatPills', practiceCategory, (cat) => {
-    practiceCategory = cat;
-    renderPracticeCategories();
-    if (practiceMode === 'quiz') nextQuizQuestion();
-    else if (practiceMode === 'type') nextTypingQuestion();
-    else if (practiceMode === 'match') startMatchGame();
-  });
-}
-
-function setPracticeMode(mode) {
-  practiceMode = mode;
-  stopMatchTimer();
-
-  document.getElementById('modeQuizBtn').classList.toggle('active', mode === 'quiz');
-  document.getElementById('modeTypeBtn').classList.toggle('active', mode === 'type');
-  document.getElementById('modeMatchBtn').classList.toggle('active', mode === 'match');
-
-  document.getElementById('practice-quiz').classList.toggle('hidden', mode !== 'quiz');
-  document.getElementById('practice-type').classList.toggle('hidden', mode !== 'type');
-  document.getElementById('practice-match').classList.toggle('hidden', mode !== 'match');
-
-  if (mode === 'quiz') nextQuizQuestion();
-  else if (mode === 'type') nextTypingQuestion();
-  else if (mode === 'match') startMatchGame();
-}
-
-// --- 2A. Quiz Mode ---
-function nextQuizQuestion() {
-  const pool = getPracticePool();
-  if (pool.length < 4) return;
-
-  quizAnswered = false;
-  quizCurrent = pool[Math.floor(Math.random() * pool.length)];
-
-  const distractors = shuffle(vocab.filter(w => w.id !== quizCurrent.id)).slice(0, 3);
-  const options = shuffle([quizCurrent, ...distractors]);
-
-  document.getElementById('quizCounter').textContent = `Întrebare #${quizNum}`;
-  document.getElementById('quizCombo').textContent = quizCombo;
-  document.getElementById('quizWord').textContent = quizCurrent.it;
-  document.getElementById('quizSub').textContent = quizCurrent.pron ? `Pronunție: /${quizCurrent.pron}/` : 'Alege traducerea corectă';
-
-  const optContainer = document.getElementById('quizOptions');
-  optContainer.innerHTML = '';
-  options.forEach(opt => {
-    const btn = document.createElement('button');
-    btn.className = 'quiz-opt';
-    btn.textContent = opt.ro;
-    btn.dataset.id = opt.id;
-    btn.onclick = () => selectQuizOption(btn, opt);
-    optContainer.appendChild(btn);
-  });
-
-  const fb = document.getElementById('quizFeedback');
-  fb.className = 'feedback-banner';
-  fb.innerHTML = '';
-  document.getElementById('quizNextBtn').classList.add('hidden');
-
-  if (settings.autoSpeak === 'on') speakQuizWord(1.0);
-}
-
-function selectQuizOption(btn, chosen) {
-  if (quizAnswered) return;
-  quizAnswered = true;
-  quizNum++;
-
-  const isCorrect = chosen.id === quizCurrent.id;
-  const allBtns = document.querySelectorAll('#quizOptions .quiz-opt');
-  allBtns.forEach(b => {
-    if (b.dataset.id === quizCurrent.id) b.classList.add('correct');
-  });
-
-  const fb = document.getElementById('quizFeedback');
-  const exLine = quizCurrent.exIt
-    ? `<div style="margin-top:6px; font-size:13px; opacity:0.9;"><em>${escapeHtml(quizCurrent.exIt)}</em><br>${escapeHtml(quizCurrent.exRo || '')}</div>`
-    : '';
-
-  if (isCorrect) {
-    quizCombo++;
-    const bonus = Math.min(10, quizCombo * 2);
-    recordActivity(10 + bonus);
-    fb.className = 'feedback-banner ok';
-    fb.innerHTML = `<strong>✓ Corect! (+${10 + bonus} XP)</strong>${exLine}`;
-  } else {
-    btn.classList.add('wrong');
-    quizCombo = 0;
-    // Mark slightly harder in SRS so it shows up for review
-    const prev = getCardSrs(quizCurrent.id);
-    const pen = computeNextSrs(prev, 0);
-    srs[quizCurrent.id] = { reps: pen.reps, interval: pen.interval, ease: pen.ease, nextReview: pen.nextReview, lapses: pen.lapses };
-    saveState();
-    fb.className = 'feedback-banner err';
-    fb.innerHTML = `<strong>✕ Greșit.</strong> Răspuns corect: <strong>${escapeHtml(quizCurrent.ro)}</strong>${exLine}`;
-  }
-
-  document.getElementById('quizCombo').textContent = quizCombo;
-  document.getElementById('quizNextBtn').classList.remove('hidden');
-}
-
-// --- 2B. Typing Mode ---
-function nextTypingQuestion() {
-  const pool = getPracticePool();
-  if (pool.length === 0) return;
-
-  typeAnswered = false;
-  typeHintStep = 0;
-  // Prefer single words / short phrases without slashes for cleaner typing
-  const cleanPool = pool.filter(w => !w.it.includes('/'));
-  const source = cleanPool.length > 0 ? cleanPool : pool;
-  typeCurrent = source[Math.floor(Math.random() * source.length)];
-
-  document.getElementById('typePromptRo').textContent = typeCurrent.ro;
-  document.getElementById('typeHintCat').textContent = `Categorie: ${typeCurrent.cat || 'Personal'}`;
-  document.getElementById('typeScore').textContent = typeScore;
-
-  const input = document.getElementById('typeInput');
-  input.value = '';
-  input.disabled = false;
-
-  const fb = document.getElementById('typeFeedback');
-  fb.className = 'feedback-banner';
-  fb.innerHTML = '';
-
-  document.getElementById('typeActionBtns').classList.remove('hidden');
-  document.getElementById('typeNextBtn').classList.add('hidden');
-}
-
-function insertAccent(ch) {
-  const input = document.getElementById('typeInput');
-  if (input.disabled) return;
-  const start = input.selectionStart || input.value.length;
-  const end = input.selectionEnd || input.value.length;
-  input.value = input.value.slice(0, start) + ch + input.value.slice(end);
-  input.focus();
-  input.setSelectionRange(start + ch.length, start + ch.length);
-}
-
-function showTypeHint() {
-  if (!typeCurrent || typeAnswered) return;
-  typeHintStep++;
-  const target = typeCurrent.it;
-  const revealLen = Math.min(target.length, Math.max(2, typeHintStep * 3));
-  const hint = target.slice(0, revealLen) + (revealLen < target.length ? '...' : '');
-  document.getElementById('typeHintCat').textContent = `Indiciu: ${hint}`;
-  speakItalian(typeCurrent.it, 0.85);
-}
-
-function checkTypingAnswer() {
-  if (!typeCurrent || typeAnswered) return;
-  const input = document.getElementById('typeInput');
-  const userVal = input.value.trim();
-  if (!userVal) return;
-
-  typeAnswered = true;
-  input.disabled = true;
-
-  // Support alternatives separated by '/'
-  const validAnswers = typeCurrent.it.split('/').map(s => s.trim());
-  const exactMatch = validAnswers.some(ans => normalizeStr(ans) === normalizeStr(userVal));
-  const looseMatch = validAnswers.some(ans => stripAccents(ans) === stripAccents(userVal));
-
-  const fb = document.getElementById('typeFeedback');
-  if (exactMatch) {
-    typeScore++;
-    recordActivity(15);
-    fb.className = 'feedback-banner ok';
-    fb.innerHTML = `<strong>✓ Perfect! (+15 XP)</strong><br>${escapeHtml(typeCurrent.it)}`;
-    speakItalian(typeCurrent.it, 1.0);
-  } else if (looseMatch) {
-    typeScore++;
-    recordActivity(12);
-    fb.className = 'feedback-banner warn';
-    fb.innerHTML = `<strong>✓ Aproape perfect! (+12 XP)</strong><br>Atenție la accente/apostrof: <strong>${escapeHtml(typeCurrent.it)}</strong>`;
-    speakItalian(typeCurrent.it, 1.0);
-  } else {
-    fb.className = 'feedback-banner err';
-    fb.innerHTML = `<strong>✕ Răspuns corect:</strong> <strong>${escapeHtml(typeCurrent.it)}</strong>`;
-  }
-
-  document.getElementById('typeScore').textContent = typeScore;
-  document.getElementById('typeActionBtns').classList.add('hidden');
-  document.getElementById('typeNextBtn').classList.remove('hidden');
-}
-
-// --- 2C. Match Sprint Mode ---
-function stopMatchTimer() {
-  if (matchTimerId) {
-    clearInterval(matchTimerId);
-    matchTimerId = null;
-  }
-}
-
-function startMatchGame() {
-  stopMatchTimer();
-  const pool = getPracticePool();
-  matchPairs = shuffle(pool).slice(0, Math.min(5, pool.length));
-  matchSelectedIt = null;
-  matchSelectedRo = null;
-  matchMatchedCount = 0;
-
-  document.getElementById('matchBest').textContent =
-    meta.bestMatchTime ? `${meta.bestMatchTime.toFixed(1)}s` : '—';
-  document.getElementById('matchTimer').textContent = '0.0s';
-  document.getElementById('matchWinBox').classList.add('hidden');
-
-  const colIt = document.getElementById('matchColIt');
-  const colRo = document.getElementById('matchColRo');
-  colIt.innerHTML = '';
-  colRo.innerHTML = '';
-
-  shuffle(matchPairs).forEach(item => {
-    const btn = document.createElement('button');
-    btn.className = 'match-tile';
-    btn.textContent = item.it;
-    btn.dataset.id = item.id;
-    btn.onclick = () => selectMatchTile('it', btn);
-    colIt.appendChild(btn);
-  });
-
-  shuffle(matchPairs).forEach(item => {
-    const btn = document.createElement('button');
-    btn.className = 'match-tile';
-    btn.textContent = item.ro;
-    btn.dataset.id = item.id;
-    btn.onclick = () => selectMatchTile('ro', btn);
-    colRo.appendChild(btn);
-  });
-
-  matchStartTime = performance.now();
-  matchTimerId = setInterval(() => {
-    const elapsed = (performance.now() - matchStartTime) / 1000;
-    document.getElementById('matchTimer').textContent = `${elapsed.toFixed(1)}s`;
-  }, 100);
-}
-
-function selectMatchTile(side, btn) {
-  if (btn.classList.contains('matched')) return;
-
-  if (side === 'it') {
-    if (matchSelectedIt) matchSelectedIt.classList.remove('selected');
-    matchSelectedIt = btn;
-    btn.classList.add('selected');
-  } else {
-    if (matchSelectedRo) matchSelectedRo.classList.remove('selected');
-    matchSelectedRo = btn;
-    btn.classList.add('selected');
-  }
-
-  if (matchSelectedIt && matchSelectedRo) {
-    const a = matchSelectedIt;
-    const b = matchSelectedRo;
-    matchSelectedIt = null;
-    matchSelectedRo = null;
-
-    if (a.dataset.id === b.dataset.id) {
-      a.classList.remove('selected');
-      b.classList.remove('selected');
-      a.classList.add('matched');
-      b.classList.add('matched');
-      matchMatchedCount++;
-
-      if (matchMatchedCount === matchPairs.length) {
-        stopMatchTimer();
-        const totalSec = (performance.now() - matchStartTime) / 1000;
-        const isRecord = !meta.bestMatchTime || totalSec < meta.bestMatchTime;
-        if (isRecord) meta.bestMatchTime = totalSec;
-        recordActivity(20);
-        document.getElementById('matchBest').textContent = `${meta.bestMatchTime.toFixed(1)}s`;
-        document.getElementById('matchWinText').textContent =
-          `${isRecord ? '🏆 Record nou! ' : '✓ Terminat în '}${totalSec.toFixed(1)}s (+20 XP)`;
-        document.getElementById('matchWinBox').classList.remove('hidden');
-      }
-    } else {
-      a.classList.remove('selected');
-      b.classList.remove('selected');
-      a.classList.add('shake');
-      b.classList.add('shake');
-      setTimeout(() => {
-        a.classList.remove('shake');
-        b.classList.remove('shake');
-      }, 320);
-    }
-  }
-}
-
-// =========================================================
-// VIEW 3: VOCABULARY MANAGER
-// =========================================================
-function renderVocabFilters() {
-  const filters = ['Toate', 'Noi', 'În curs', 'Stăpânite', ...getAllCategories().filter(c => c !== 'Toate')];
-  const el = document.getElementById('vocabFilterPills');
-  el.innerHTML = '';
-  filters.forEach(f => {
-    const btn = document.createElement('button');
-    btn.className = 'chip' + (f === vocabFilter ? ' active' : '');
-    btn.textContent = f;
-    btn.onclick = () => {
-      vocabFilter = f;
-      renderVocabFilters();
-      renderVocabList();
-    };
-    el.appendChild(btn);
-  });
 }
 
 function getWordMastery(id) {
@@ -906,20 +190,874 @@ function getWordMastery(id) {
   return 'learning';
 }
 
+function getLeeches() {
+  return vocab.filter(w => (srs[w.id]?.lapses || 0) >= 2);
+}
+
+function computeNextSrs(state, rating) {
+  const now = Date.now();
+  let { reps, interval, ease, lapses } = state;
+  if (rating === 0) {
+    return { reps: 0, interval: 0, ease: Math.max(1.3, ease - 0.2), lapses: (lapses || 0) + 1, nextReview: now + 5 * 60 * 1000, label: '5 min' };
+  } else if (rating === 1) {
+    const nextInt = reps <= 1 ? 0.5 : Math.max(1, Math.round(interval * 1.2));
+    return { reps: Math.max(1, reps), interval: nextInt, ease: Math.max(1.3, ease - 0.15), lapses: lapses || 0, nextReview: now + nextInt * DAY_MS, label: nextInt < 1 ? '12 ore' : `${nextInt} ${nextInt === 1 ? 'zi' : 'zile'}` };
+  } else if (rating === 2) {
+    const nextReps = reps + 1;
+    const nextInt = nextReps === 1 ? 1 : (nextReps === 2 ? 3 : Math.max(4, Math.round(interval * ease)));
+    return { reps: nextReps, interval: nextInt, ease, lapses: Math.max(0, (lapses || 0) - 1), nextReview: now + nextInt * DAY_MS, label: `${nextInt} ${nextInt === 1 ? 'zi' : 'zile'}` };
+  } else {
+    const nextReps = reps + 1;
+    const nextInt = nextReps === 1 ? 4 : (nextReps === 2 ? 7 : Math.max(7, Math.round(interval * ease * 1.35)));
+    return { reps: nextReps, interval: nextInt, ease: Math.min(3.0, ease + 0.15), lapses: 0, nextReview: now + nextInt * DAY_MS, label: `${nextInt} zile` };
+  }
+}
+
+function getAllCategories() {
+  const cats = new Set(['Toate']);
+  vocab.forEach(w => cats.add(w.cat || 'Personal'));
+  return Array.from(cats);
+}
+
+function getAllCurriculumNodes() {
+  const out = [];
+  let seq = 1;
+  COURSE_UNITS.forEach(unit => {
+    unit.nodes.forEach(node => {
+      out.push({ seq: seq++, unit, node });
+    });
+  });
+  return out;
+}
+
+function getNextCurriculumNode() {
+  const all = getAllCurriculumNodes();
+  for (const item of all) {
+    if (!meta.completedNodes.includes(item.node.id)) return item;
+  }
+  return all[all.length - 1];
+}
+
+// --- Settings UI ---
+function applySettingsUI() {
+  document.documentElement.setAttribute('data-theme', settings.theme === 'light' ? 'light' : 'dark');
+  const mt = document.querySelector('meta[name="theme-color"]');
+  if (mt) mt.setAttribute('content', settings.theme === 'light' ? '#f5f5f7' : '#09090b');
+
+  ProntoAudio.setSfxEnabled(settings.sfx !== 'off');
+
+  document.getElementById('settingTheme').value = settings.theme;
+  document.getElementById('settingGoalMins').value = String(settings.dailyGoalMins || 10);
+  document.getElementById('settingAutoSpeak').value = settings.autoSpeak;
+  document.getElementById('settingSfx').value = settings.sfx || 'on';
+  document.getElementById('srsDirBtn').textContent = settings.direction === 'it-ro' ? 'IT → RO' : 'RO → IT';
+
+  const st = ProntoDB.getStatus();
+  document.getElementById('storageEngineInfo').textContent = `${st.engine}${st.persistent ? ' • Stocare protejată' : ' • Local'}`;
+  document.getElementById('storageBadge').textContent = st.persistent ? 'Protejat' : 'Offline';
+}
+
+// --- 3-Tab Navigation ---
+function switchView(viewName) {
+  ProntoAudio.sfxTap();
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const target = document.getElementById('view-' + viewName);
+  if (target) target.classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === viewName);
+  });
+
+  window.scrollTo({ top: 0, behavior: 'instant' });
+
+  if (viewName === 'home') renderHome();
+  else if (viewName === 'library') renderLibrary();
+  else if (viewName === 'progress') renderProgress();
+}
+
+function openLibrarySection(tab) {
+  switchView('library');
+  setLibraryTab(tab);
+}
+
+// =========================================================
+// TAB 1: HOME — MINIMALIST APPLE FOCUS DASHBOARD
+// =========================================================
+function renderHome() {
+  document.getElementById('hdrStreak').textContent = meta.streak || 0;
+
+  // Daily Focus Ring
+  const secToday = meta.dailySeconds[todayKey()] || 0;
+  const minsToday = Math.floor(secToday / 60);
+  const goalMins = settings.dailyGoalMins || 10;
+  const ratio = Math.min(1, secToday / (goalMins * 60));
+  const circumference = 2 * Math.PI * 30; // ~188.5
+  const offset = circumference * (1 - ratio);
+
+  document.getElementById('dailyRingCircle').style.strokeDashoffset = offset.toFixed(1);
+  document.getElementById('dailyRingVal').textContent = String(minsToday);
+  document.getElementById('dailyRingUnit').textContent = `/ ${goalMins} min`;
+
+  // Next Guided Step
+  const allNodes = getAllCurriculumNodes();
+  const next = getNextCurriculumNode();
+  const allFinished = allNodes.every(x => meta.completedNodes.includes(x.node.id));
+
+  if (allFinished) {
+    document.getElementById('homeStepKicker').textContent = 'Curs complet • 30 / 30';
+    document.getElementById('homeLessonTitle').textContent = 'Antrenament zilnic';
+    document.getElementById('homeLessonMeta').textContent = 'Menține fluența prin recapitulare adaptivă';
+    document.getElementById('homeStartBtn').firstChild.textContent = 'Începe antrenamentul ';
+  } else {
+    document.getElementById('homeStepKicker').textContent = `Pasul ${next.seq} din ${allNodes.length} • ${next.unit.level}`;
+    document.getElementById('homeLessonTitle').textContent = next.node.title;
+    document.getElementById('homeLessonMeta').textContent = `${next.unit.title} • ~${next.node.mins || 3} min`;
+    const isStarted = meta.completedNodes.length > 0;
+    document.getElementById('homeStartBtn').firstChild.textContent = isStarted ? 'Continuă lecția ' : 'Începe prima lecție ';
+  }
+
+  // Due SRS count
+  const now = Date.now();
+  let due = 0, fresh = 0;
+  vocab.forEach(w => {
+    const st = srs[w.id];
+    if (!st) fresh++;
+    else if (st.nextReview <= now) due++;
+  });
+  const dueDisplay = due > 0 ? due : Math.min(12, fresh);
+  document.getElementById('homeDueBadge').textContent = String(dueDisplay);
+  document.getElementById('homeSrsSub').textContent = due > 0
+    ? `${due} carduri scadente • Antrenament & Audio`
+    : 'Carduri SRS, antrenament mixt & audio';
+
+  // Library subtitles
+  document.getElementById('homeImmSub').textContent = `${meta.completedStories.length}/${STORIES_DATA.length} povești • ${CHAT_RP_DATA.length} dialoguri`;
+  document.getElementById('homeRefSub').textContent = `${vocab.length} cuvinte • ${VERB_DOJO_DATA.length} verbe • Falsi Amici`;
+
+  // Quiet Word of the Day
+  const dayIdx = Math.floor(Date.now() / DAY_MS) % vocab.length;
+  currentWotd = vocab[dayIdx] || vocab[0];
+  if (currentWotd) {
+    document.getElementById('wotdCat').textContent = currentWotd.cat || 'Bază';
+    document.getElementById('wotdIt').textContent = currentWotd.it;
+    document.getElementById('wotdRo').textContent = currentWotd.ro;
+    document.getElementById('wotdEx').textContent = currentWotd.exIt || '';
+  }
+}
+
+function speakWotd() {
+  if (currentWotd) ProntoAudio.speakIt(currentWotd.it, 0.95);
+}
+
+function startNextCurriculumStep() {
+  const allNodes = getAllCurriculumNodes();
+  const allFinished = allNodes.every(x => meta.completedNodes.includes(x.node.id));
+  if (allFinished) {
+    startMixedWorkout('all');
+    return;
+  }
+  const next = getNextCurriculumNode();
+  launchCurriculumStep(next.unit, next.node);
+}
+
+function launchCurriculumStep(unit, node) {
+  ProntoAudio.sfxTap();
+  if (node.type === 'lesson') startGuidedLesson(unit, node);
+  else if (node.type === 'checkpoint') startCheckpointLesson(unit, node);
+  else if (node.type === 'story') {
+    const st = STORIES_DATA.find(s => s.id === node.storyId);
+    if (st) { pendingPathNodeId = node.id; openStory(st); }
+  } else if (node.type === 'chat') {
+    const rp = CHAT_RP_DATA.find(r => r.id === node.chatId);
+    if (rp) { pendingPathNodeId = node.id; openChatRp(rp); }
+  }
+}
+
+// =========================================================
+// REVIEW HUB OVERLAY (SRS 3D SWIPE | MIXED PRACTICE | AUDIO)
+// =========================================================
+function openReviewHub(tab = 'srs') {
+  ProntoAudio.sfxTap();
+  document.getElementById('reviewOverlay').classList.add('open');
+  setReviewTab(tab);
+}
+
+function closeReviewHub() {
+  stopHandsFree();
+  ProntoAudio.stopSpeech();
+  document.getElementById('reviewOverlay').classList.remove('open');
+  renderHome();
+}
+
+function setReviewTab(tab) {
+  ProntoAudio.sfxTap();
+  if (activeReviewTab === 'audio' && tab !== 'audio') stopHandsFree();
+  activeReviewTab = tab;
+
+  document.getElementById('revTabSrs').classList.toggle('active', tab === 'srs');
+  document.getElementById('revTabMixed').classList.toggle('active', tab === 'mixed');
+  document.getElementById('revTabAudio').classList.toggle('active', tab === 'audio');
+
+  document.getElementById('rev-srs').classList.toggle('hidden', tab !== 'srs');
+  document.getElementById('rev-mixed').classList.toggle('hidden', tab !== 'mixed');
+  document.getElementById('rev-audio').classList.toggle('hidden', tab !== 'audio');
+
+  document.getElementById('srsDirBtn').style.visibility = tab === 'srs' ? 'visible' : 'hidden';
+
+  if (tab === 'srs') buildSrsQueue();
+  else if (tab === 'audio') buildHandsFreeDeck();
+}
+
+function renderCatPills(containerId, activeCat, onPick) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  getAllCategories().forEach(cat => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (cat === activeCat ? ' active' : '');
+    b.textContent = cat;
+    b.onclick = () => { ProntoAudio.sfxTap(); onPick(cat); };
+    el.appendChild(b);
+  });
+}
+
+function toggleSrsLeeches() {
+  srsLeechMode = !srsLeechMode;
+  srsFreeMode = false;
+  buildSrsQueue();
+}
+
+function startFreeSrs() {
+  srsFreeMode = true;
+  srsLeechMode = false;
+  buildSrsQueue();
+}
+
+function buildSrsQueue() {
+  renderCatPills('srsCatPills', srsCategory, (cat) => {
+    srsCategory = cat;
+    srsLeechMode = false;
+    srsFreeMode = false;
+    buildSrsQueue();
+  });
+
+  const leeches = getLeeches();
+  const lBtn = document.getElementById('srsLeechToggle');
+  lBtn.textContent = srsLeechMode ? 'Înapoi la coada SRS' : `Slăbiciuni (${leeches.length})`;
+  lBtn.style.color = srsLeechMode ? 'var(--accent)' : 'var(--text-secondary)';
+
+  const now = Date.now();
+  const pool = srsCategory === 'Toate' ? vocab : vocab.filter(w => (w.cat || 'Personal') === srsCategory);
+
+  if (srsLeechMode) {
+    srsQueue = shuffle(leeches);
+  } else if (srsFreeMode) {
+    srsQueue = shuffle(pool);
+  } else {
+    const due = [], fresh = [];
+    pool.forEach(w => {
+      const st = srs[w.id];
+      if (!st) fresh.push(w);
+      else if (st.nextReview <= now) due.push(w);
+    });
+    due.sort((a, b) => (srs[a.id].nextReview || 0) - (srs[b.id].nextReview || 0));
+    srsQueue = due.concat(fresh.slice(0, 15));
+  }
+  showNextSrsCard();
+}
+
+function showNextSrsCard() {
+  const area = document.getElementById('srsCardArea');
+  const doneBox = document.getElementById('srsDoneBox');
+  const layer = document.getElementById('swipeLayer');
+  layer.classList.remove('dragging');
+  layer.style.transform = '';
+  layer.style.opacity = '1';
+  document.getElementById('stampRight').style.opacity = '0';
+  document.getElementById('stampLeft').style.opacity = '0';
+
+  if (srsQueue.length === 0) {
+    srsCurrentCard = null;
+    area.classList.add('hidden');
+    doneBox.classList.remove('hidden');
+    document.getElementById('srsDoneMsg').textContent = srsLeechMode
+      ? 'Nu ai cuvinte dificile în momentul acesta.'
+      : 'Ai terminat toate cardurile programate pentru azi.';
+    document.getElementById('srsQueueText').textContent = '0 carduri';
+    return;
+  }
+
+  area.classList.remove('hidden');
+  doneBox.classList.add('hidden');
+  srsCurrentCard = srsQueue[0];
+  srsFlipped = false;
+
+  document.getElementById('flashcard3d').classList.remove('is-flipped');
+  document.getElementById('srsRevealBox').classList.remove('hidden');
+  document.getElementById('srsRatingBox').classList.add('hidden');
+
+  document.getElementById('srsQueueText').textContent = `${srsQueue.length} ${srsQueue.length === 1 ? 'card' : 'carduri'} rămase`;
+
+  const isItFront = settings.direction === 'it-ro';
+  const st = getCardSrs(srsCurrentCard.id);
+
+  document.getElementById('frontLangBadge').textContent = isItFront ? 'Italiană' : 'Română';
+  document.getElementById('backLangBadge').textContent = isItFront ? 'Română' : 'Italiană';
+  document.getElementById('frontCatBadge').textContent = srsCurrentCard.cat || 'Personal';
+  document.getElementById('backBoxBadge').textContent = st.reps === 0 ? 'Nou' : (st.interval >= 7 ? 'Stăpânit' : `Nivel ${st.reps}`);
+
+  document.getElementById('frontWord').textContent = isItFront ? srsCurrentCard.it : srsCurrentCard.ro;
+  const fPron = document.getElementById('frontPron');
+  if (isItFront && srsCurrentCard.pron) { fPron.textContent = `/${srsCurrentCard.pron}/`; fPron.classList.remove('hidden'); }
+  else fPron.classList.add('hidden');
+  document.getElementById('frontAudioGroup').style.visibility = isItFront ? 'visible' : 'hidden';
+
+  document.getElementById('backWord').textContent = isItFront ? srsCurrentCard.ro : srsCurrentCard.it;
+  const noteEl = document.getElementById('backNote');
+  if (srsCurrentCard.note) { noteEl.textContent = srsCurrentCard.note; noteEl.classList.remove('hidden'); }
+  else noteEl.classList.add('hidden');
+
+  const exBox = document.getElementById('backExampleBox');
+  if (srsCurrentCard.exIt) {
+    document.getElementById('backExIt').textContent = srsCurrentCard.exIt;
+    document.getElementById('backExRo').textContent = srsCurrentCard.exRo || '';
+    exBox.classList.remove('hidden');
+  } else exBox.classList.add('hidden');
+
+  for (let r = 0; r <= 3; r++) {
+    document.getElementById('int' + r).textContent = computeNextSrs(st, r).label;
+  }
+
+  if (settings.autoSpeak === 'on' && isItFront) ProntoAudio.speakIt(srsCurrentCard.it, 1.0);
+}
+
+function flipSrsCard() {
+  if (!srsCurrentCard) return;
+  ProntoAudio.sfxFlip();
+  srsFlipped = !srsFlipped;
+  document.getElementById('flashcard3d').classList.toggle('is-flipped', srsFlipped);
+  document.getElementById('srsRevealBox').classList.toggle('hidden', srsFlipped);
+  document.getElementById('srsRatingBox').classList.toggle('hidden', !srsFlipped);
+  if (srsFlipped && settings.autoSpeak === 'on' && settings.direction === 'ro-it') ProntoAudio.speakIt(srsCurrentCard.it, 1.0);
+}
+
+function rateSrsCard(rating) {
+  if (!srsCurrentCard) return;
+  if (rating >= 2) ProntoAudio.sfxCorrect(); else ProntoAudio.sfxTap();
+
+  const card = srsQueue.shift();
+  const next = computeNextSrs(getCardSrs(card.id), rating);
+  srs[card.id] = { reps: next.reps, interval: next.interval, ease: next.ease, nextReview: next.nextReview, lapses: next.lapses };
+  if (rating === 0) srsQueue.splice(Math.min(3, srsQueue.length), 0, card);
+
+  recordStudyTime(12, 1);
+  showNextSrsCard();
+}
+
+function speakCurrentSrs(rate = 1.0) { if (srsCurrentCard) ProntoAudio.speakIt(srsCurrentCard.it, rate); }
+function speakCurrentSrsEx() { if (srsCurrentCard?.exIt) ProntoAudio.speakIt(srsCurrentCard.exIt, 0.95); }
+
+function toggleSrsDirection() {
+  settings.direction = settings.direction === 'it-ro' ? 'ro-it' : 'it-ro';
+  saveState();
+  applySettingsUI();
+  showNextSrsCard();
+}
+
+function initTinderSwipe() {
+  const scene = document.getElementById('cardScene');
+  const layer = document.getElementById('swipeLayer');
+  const stampR = document.getElementById('stampRight');
+  const stampL = document.getElementById('stampLeft');
+  let startX = 0, startY = 0, curX = 0, dragging = false, moved = false;
+
+  scene.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button') || !srsCurrentCard) return;
+    startX = e.clientX; startY = e.clientY; curX = 0; moved = false; dragging = true;
+    if (srsFlipped) layer.classList.add('dragging');
+  });
+
+  scene.addEventListener('pointermove', (e) => {
+    if (!dragging || !srsCurrentCard) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) moved = true;
+    if (!srsFlipped) return;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      curX = dx;
+      layer.style.transform = `translateX(${dx}px) rotate(${dx * 0.05}deg)`;
+      const intensity = Math.min(1, Math.abs(dx) / 95);
+      stampR.style.opacity = dx > 0 ? String(intensity) : '0';
+      stampL.style.opacity = dx < 0 ? String(intensity) : '0';
+    }
+  });
+
+  const endDrag = (isCancel = false) => {
+    if (!dragging) return;
+    dragging = false;
+    layer.classList.remove('dragging');
+    if (isCancel) { layer.style.transform = ''; stampR.style.opacity = '0'; stampL.style.opacity = '0'; return; }
+    if (!moved) { flipSrsCard(); return; }
+    if (srsFlipped && Math.abs(curX) > 95) {
+      const goRight = curX > 0;
+      layer.style.transform = `translateX(${goRight ? 420 : -420}px) rotate(${goRight ? 18 : -18}deg)`;
+      layer.style.opacity = '0';
+      setTimeout(() => rateSrsCard(goRight ? 2 : 0), 180);
+    } else {
+      layer.style.transform = ''; stampR.style.opacity = '0'; stampL.style.opacity = '0';
+    }
+  };
+  scene.addEventListener('pointerup', () => endDrag(false));
+  scene.addEventListener('pointercancel', () => endDrag(true));
+}
+
+// --- Hands-Free Audio Loop ---
+function buildHandsFreeDeck() {
+  renderCatPills('hfCatPills', hfCategory, (cat) => {
+    hfCategory = cat; stopHandsFree(); buildHandsFreeDeck();
+  });
+  const pool = hfCategory === 'Toate' ? vocab : vocab.filter(w => (w.cat || 'Personal') === hfCategory);
+  hfDeck = shuffle(pool);
+  hfIndex = 0;
+  updateHfDisplay('Pregătit', hfDeck[0] ? hfDeck[0].it : '—', 'Apasă Play pentru redare automată', '');
+}
+
+function updateHfDisplay(phase, main, sub, ex) {
+  document.getElementById('hfPhase').textContent = phase;
+  document.getElementById('hfMainText').textContent = main;
+  document.getElementById('hfSubText').textContent = sub;
+  document.getElementById('hfExampleText').textContent = ex || '';
+  document.getElementById('hfCounter').textContent = `Card ${hfDeck.length ? hfIndex + 1 : 0} / ${hfDeck.length}`;
+}
+
+function setHfPlayIcon(playing) {
+  document.getElementById('hfPlayBtn').innerHTML = playing
+    ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+    : '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+}
+
+function cycleHandsFreeSpeed() {
+  const speeds = [0.75, 1.0, 1.15];
+  hfSpeed = speeds[(speeds.indexOf(hfSpeed) + 1) % speeds.length];
+  document.getElementById('hfSpeedBtn').textContent = `Viteză: ${hfSpeed.toFixed(2).replace(/\.00$/, '.0')}×`;
+}
+
+function stopHandsFree() {
+  hfPlaying = false;
+  hfRunId++;
+  ProntoAudio.stopSpeech();
+  setHfPlayIcon(false);
+}
+
+function toggleHandsFreePlay() {
+  if (hfPlaying) {
+    stopHandsFree();
+    document.getElementById('hfPhase').textContent = 'Pauză';
+  } else if (hfDeck.length > 0) {
+    hfPlaying = true;
+    setHfPlayIcon(true);
+    runHandsFreeLoop(++hfRunId);
+  }
+}
+
+function hfStep(delta) {
+  if (hfDeck.length === 0) return;
+  const was = hfPlaying;
+  stopHandsFree();
+  hfIndex = (hfIndex + delta + hfDeck.length) % hfDeck.length;
+  const item = hfDeck[hfIndex];
+  updateHfDisplay('Card', item.it, item.ro, item.exIt || '');
+  if (was) { hfPlaying = true; setHfPlayIcon(true); runHandsFreeLoop(++hfRunId); }
+}
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+async function runHandsFreeLoop(runId) {
+  while (hfPlaying && hfRunId === runId && hfDeck.length > 0) {
+    const item = hfDeck[hfIndex];
+    updateHfDisplay('Italiană', item.it, item.pron ? `/${item.pron}/` : '', '');
+    await ProntoAudio.speakIt(item.it, hfSpeed);
+    if (hfRunId !== runId) return;
+
+    updateHfDisplay('Gândește...', item.it, 'Tradu în minte', '');
+    await sleep(2400);
+    if (hfRunId !== runId) return;
+
+    updateHfDisplay('Română', item.ro, item.it, '');
+    await ProntoAudio.speakRo(item.ro, 1.0);
+    if (hfRunId !== runId) return;
+    await sleep(550);
+    if (hfRunId !== runId) return;
+
+    if (item.exIt) {
+      updateHfDisplay('Context', item.exIt, item.exRo || '', '');
+      await ProntoAudio.speakIt(item.exIt, hfSpeed);
+      if (hfRunId !== runId) return;
+      await sleep(1000);
+      if (hfRunId !== runId) return;
+    }
+    recordStudyTime(10, 1);
+    hfIndex = (hfIndex + 1) % hfDeck.length;
+  }
+}
+
+// =========================================================
+// TAB 2: BIBLIOTECĂ (POVEȘTI, DIALOGURI, GRAMATICĂ + VERB EXPLORER, DICȚIONAR)
+// =========================================================
+function setLibraryTab(tab) {
+  ProntoAudio.sfxTap();
+  activeLibTab = tab;
+  ['stories', 'chat', 'grammar', 'dict'].forEach(t => {
+    const cap = t.charAt(0).toUpperCase() + t.slice(1);
+    document.getElementById('libTab' + cap).classList.toggle('active', tab === t);
+    document.getElementById('lib-' + t).classList.toggle('hidden', tab !== t);
+  });
+  renderLibrary();
+}
+
+function renderLibrary() {
+  if (activeLibTab === 'stories') renderStoriesList();
+  else if (activeLibTab === 'chat') renderChatsList();
+  else if (activeLibTab === 'grammar') renderGrammar(activeGrammarSec);
+  else { renderVocabFilters(); renderVocabList(); }
+}
+
+function renderStoriesList() {
+  const el = document.getElementById('lib-stories');
+  el.innerHTML = `<div class="group-card">${STORIES_DATA.map(st => {
+    const done = meta.completedStories.includes(st.id);
+    return `
+      <button class="list-row" data-story="${st.id}">
+        <div class="row-body">
+          <div class="row-title">${escapeHtml(st.title)}</div>
+          <div class="row-sub">${escapeHtml(st.desc)}</div>
+        </div>
+        <div class="row-right">
+          <span class="tag-badge ${done ? 'green' : ''}">${done ? 'Citit' : st.level}</span>
+          <svg class="chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+        </div>
+      </button>
+    `;
+  }).join('')}</div>`;
+  el.querySelectorAll('[data-story]').forEach(btn => {
+    btn.onclick = () => {
+      pendingPathNodeId = null;
+      const st = STORIES_DATA.find(s => s.id === btn.dataset.story);
+      if (st) openStory(st);
+    };
+  });
+}
+
+function renderChatsList() {
+  const el = document.getElementById('lib-chat');
+  el.innerHTML = `<div class="group-card">${CHAT_RP_DATA.map(rp => `
+    <button class="list-row" data-chat="${rp.id}">
+      <div class="row-body">
+        <div class="row-title">${escapeHtml(rp.title)}</div>
+        <div class="row-sub">${escapeHtml(rp.npc)}</div>
+      </div>
+      <div class="row-right">
+        <span class="tag-badge">${rp.level}</span>
+        <svg class="chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+      </div>
+    </button>
+  `).join('')}</div>`;
+  el.querySelectorAll('[data-chat]').forEach(btn => {
+    btn.onclick = () => {
+      pendingPathNodeId = null;
+      const rp = CHAT_RP_DATA.find(r => r.id === btn.dataset.chat);
+      if (rp) openChatRp(rp);
+    };
+  });
+}
+
+// --- Story Reader + 3-Question Comprehension Check ---
+function openStory(story) {
+  ProntoAudio.sfxTap();
+  currentStory = story;
+  showStoryTrans = false;
+  storyQuizState = {};
+  document.getElementById('storyOverlayTitle').textContent = story.title;
+  document.getElementById('storyTransToggle').textContent = 'RO: Ascuns';
+  document.getElementById('storyOverlay').classList.add('open');
+  renderStoryBody();
+}
+
+function closeStory() {
+  ProntoAudio.stopSpeech();
+  document.getElementById('storyOverlay').classList.remove('open');
+  pendingPathNodeId = null;
+}
+
+function toggleStoryTranslation() {
+  showStoryTrans = !showStoryTrans;
+  document.getElementById('storyTransToggle').textContent = showStoryTrans ? 'RO: Vizibil' : 'RO: Ascuns';
+  renderStoryBody();
+}
+
+function renderStoryBody() {
+  if (!currentStory) return;
+  const body = document.getElementById('storyOverlayBody');
+  body.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <span class="tag-badge green">${currentStory.level} • ${currentStory.city}</span>
+      <button class="btn-secondary" style="width:auto;padding:7px 14px;font-size:13px;" onclick="readWholeStory()">Ascultă tot textul</button>
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);margin:0 0 14px;">Atinge orice cuvânt subliniat punctat pentru traducere și salvare în SRS.</p>
+  `;
+
+  currentStory.paragraphs.forEach((p, pIdx) => {
+    const box = document.createElement('div');
+    box.className = 'story-para';
+    const htmlToks = p.it.split(/(\s+)/).map(tok => {
+      if (/^\s+$/.test(tok)) return tok;
+      const clean = tok.toLowerCase().replace(/^[.,!?;:«»"()]+|[.,!?;:«»"()]+$/g, '');
+      return currentStory.glossary?.[clean] ? `<span class="tap-word" data-w="${escapeHtml(clean)}">${escapeHtml(tok)}</span>` : escapeHtml(tok);
+    }).join('');
+    box.innerHTML = `
+      <p class="story-it">${htmlToks}</p>
+      ${showStoryTrans ? `<p class="story-ro">${escapeHtml(p.ro)}</p>` : ''}
+      <div style="margin-top:10px;text-align:right;">
+        <button class="bubble-say" data-pidx="${pIdx}">Ascultă paragraf</button>
+      </div>
+    `;
+    box.querySelector('[data-pidx]').onclick = () => ProntoAudio.speakIt(p.it, 0.9);
+    box.querySelectorAll('.tap-word').forEach(sp => {
+      sp.onclick = () => {
+        const k = sp.dataset.w;
+        popupStoryWord = { it: k.charAt(0).toUpperCase() + k.slice(1), ro: currentStory.glossary[k] };
+        document.getElementById('swModalIt').textContent = popupStoryWord.it;
+        document.getElementById('swModalRo').textContent = popupStoryWord.ro;
+        document.getElementById('storyWordModal').classList.add('open');
+        ProntoAudio.speakIt(popupStoryWord.it, 0.95);
+      };
+    });
+    body.appendChild(box);
+  });
+
+  // 3-Question Comprehension Check
+  if (Array.isArray(currentStory.quiz) && currentStory.quiz.length > 0) {
+    const qHead = document.createElement('div');
+    qHead.className = 'section-caption';
+    qHead.style.marginTop = '22px';
+    qHead.innerHTML = '<span>Verificare înțelegere</span><span>3 întrebări</span>';
+    body.appendChild(qHead);
+
+    currentStory.quiz.forEach((q, qIdx) => {
+      const card = document.createElement('div');
+      card.className = 'clean-card';
+      card.innerHTML = `<div style="font-weight:600;font-size:15px;margin-bottom:12px;">${qIdx + 1}. ${escapeHtml(q.q)}</div><div class="choice-stack"></div>`;
+      const stack = card.querySelector('.choice-stack');
+      q.opts.forEach((optText, oIdx) => {
+        const b = document.createElement('button');
+        b.className = 'choice-btn';
+        b.style.padding = '12px 14px';
+        b.style.fontSize = '14px';
+        b.textContent = optText;
+        const chosen = storyQuizState[qIdx];
+        if (chosen !== undefined) {
+          if (oIdx === q.ans) b.classList.add('correct');
+          else if (oIdx === chosen) b.classList.add('wrong');
+        }
+        b.onclick = () => {
+          if (storyQuizState[qIdx] !== undefined) return;
+          storyQuizState[qIdx] = oIdx;
+          if (oIdx === q.ans) ProntoAudio.sfxCorrect(); else ProntoAudio.sfxWrong();
+          renderStoryBody();
+        };
+        stack.appendChild(b);
+      });
+      body.appendChild(card);
+    });
+  }
+
+  const doneBtn = document.createElement('button');
+  doneBtn.className = 'btn-primary';
+  doneBtn.style.marginTop = '8px';
+  doneBtn.textContent = 'Finalizează povestea';
+  doneBtn.onclick = () => {
+    if (!meta.completedStories.includes(currentStory.id)) meta.completedStories.push(currentStory.id);
+    if (pendingPathNodeId) markNodeCompleted(pendingPathNodeId, 240);
+    else recordStudyTime(240, 1);
+    ProntoAudio.sfxVictory();
+    showToast('Poveste finalizată');
+    closeStory();
+    renderHome();
+    if (activeLibTab === 'stories') renderStoriesList();
+  };
+  body.appendChild(doneBtn);
+}
+
+function readWholeStory() { if (currentStory) ProntoAudio.speakIt(currentStory.paragraphs.map(p => p.it).join(' '), 0.9); }
+function speakStoryPopupWord() { if (popupStoryWord.it) ProntoAudio.speakIt(popupStoryWord.it, 0.85); }
+
+function addStoryWordToSrs() {
+  if (!popupStoryWord.it) return;
+  if (vocab.some(w => normalizeStr(w.it) === normalizeStr(popupStoryWord.it))) {
+    showToast('Există deja în dicționar');
+  } else {
+    vocab.unshift({ id: 'st_' + Date.now(), it: popupStoryWord.it, ro: popupStoryWord.ro, pron: '', cat: 'Personal', exIt: '', exRo: '', level: currentStory?.level || 'A1' });
+    saveState(); ProntoAudio.sfxCorrect(); showToast('Salvat în SRS');
+  }
+  closeModal('storyWordModal');
+}
+
+// --- Chat RP Simulator ---
+function openChatRp(rp) {
+  ProntoAudio.sfxTap();
+  document.getElementById('chatOverlayTitle').textContent = rp.title;
+  document.getElementById('chatOverlay').classList.add('open');
+  let stepIdx = 0, perfects = 0; const msgs = [];
+  const pushNpc = (it, ro) => { msgs.push({ who: 'npc', it, ro }); ProntoAudio.speakIt(it, 0.95); };
+  pushNpc(rp.steps[0].npcIt, rp.steps[0].npcRo);
+
+  const render = () => {
+    document.getElementById('chatOverlayScore').textContent = `${perfects}/${rp.steps.length}`;
+    const body = document.getElementById('chatOverlayBody');
+    body.innerHTML = `<div class="chat-feed" id="cFeed"></div><div id="cCh"></div>`;
+    const feed = document.getElementById('cFeed');
+    msgs.forEach(m => {
+      const b = document.createElement('div'); b.className = `bubble ${m.who}`;
+      b.innerHTML = `<div>${escapeHtml(m.it)}</div><div class="bubble-ro">${escapeHtml(m.ro)}</div>${m.who === 'npc' ? '<button class="bubble-say">Ascultă</button>' : ''}`;
+      if (m.who === 'npc') b.querySelector('.bubble-say').onclick = () => ProntoAudio.speakIt(m.it, 0.9);
+      feed.appendChild(b);
+    });
+    const box = document.getElementById('cCh');
+    if (stepIdx >= rp.steps.length) {
+      if (pendingPathNodeId) { markNodeCompleted(pendingPathNodeId, 180); pendingPathNodeId = null; }
+      else recordStudyTime(180, 1);
+      ProntoAudio.sfxVictory();
+      box.innerHTML = `<div class="clean-card" style="text-align:center;"><div style="font-weight:700;margin-bottom:12px;">Dialog finalizat (${perfects}/${rp.steps.length} replici naturale)</div><button class="btn-primary" onclick="closeChat()">Înapoi</button></div>`;
+      return;
+    }
+    const stack = document.createElement('div'); stack.className = 'choice-stack';
+    shuffle(rp.steps[stepIdx].choices).forEach(ch => {
+      const btn = document.createElement('button'); btn.className = 'choice-btn';
+      btn.innerHTML = `<div>${escapeHtml(ch.it)}</div><div style="font-size:12px;color:var(--text-secondary);margin-top:3px;font-weight:500;">${escapeHtml(ch.ro)}</div>`;
+      btn.onclick = () => {
+        msgs.push({ who: 'user', it: ch.it, ro: ch.ro });
+        if (ch.quality === 'perfect') { perfects++; ProntoAudio.sfxCorrect(); }
+        else if (ch.quality === 'ok') ProntoAudio.sfxTap();
+        else ProntoAudio.sfxWrong();
+        msgs.push({ who: 'npc', it: ch.replyIt, ro: ch.replyRo });
+        stepIdx++;
+        if (stepIdx < rp.steps.length) pushNpc(rp.steps[stepIdx].npcIt, rp.steps[stepIdx].npcRo);
+        else ProntoAudio.speakIt(ch.replyIt, 0.95);
+        render();
+        const ov = document.getElementById('chatOverlay'); ov.scrollTo({ top: ov.scrollHeight, behavior: 'smooth' });
+      };
+      stack.appendChild(btn);
+    });
+    box.appendChild(stack);
+  };
+  render();
+}
+
+function closeChat() {
+  ProntoAudio.stopSpeech();
+  document.getElementById('chatOverlay').classList.remove('open');
+  pendingPathNodeId = null;
+  renderHome();
+}
+
+// --- Grammar + Interactive 16-Verb Conjugation Explorer ---
+function renderGrammar(section, clickedBtn = null) {
+  activeGrammarSec = section;
+  if (clickedBtn) {
+    document.querySelectorAll('#grammarPills .chip').forEach(c => c.classList.remove('active'));
+    clickedBtn.classList.add('active');
+  }
+  const el = document.getElementById('grammarBody');
+  el.innerHTML = '';
+
+  if (section === 'verbs') {
+    const v = VERB_DOJO_DATA[selectedVerbIdx] || VERB_DOJO_DATA[0];
+    const tenses = ['Presente', 'Passato Prossimo', 'Imperfetto', 'Futuro'];
+    el.innerHTML = `
+      <div class="scroll-pills" id="verbSelectPills">
+        ${VERB_DOJO_DATA.map((item, i) => `<button class="chip ${i === selectedVerbIdx ? 'active' : ''}" data-vi="${i}">${escapeHtml(item.inf)}</button>`).join('')}
+      </div>
+      <div class="clean-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div>
+            <div style="font-size:21px;font-weight:700;">${escapeHtml(v.inf)}</div>
+            <div style="font-size:13px;color:var(--text-secondary);">${escapeHtml(v.ro)}</div>
+          </div>
+          <span class="tag-badge ${v.irregular ? 'warn' : 'green'}">${v.irregular ? 'Neregulat' : 'Regulat'}</span>
+        </div>
+        <div class="scroll-pills" style="margin-bottom:10px;" id="verbTensePills">
+          ${tenses.map(t => `<button class="chip ${t === selectedVerbTense ? 'active' : ''}" data-vt="${t}">${t}</button>`).join('')}
+        </div>
+        <table class="verb-table">
+          ${VERB_DOJO_PRONOUNS.map((pr, idx) => {
+            const form = v.tenses[selectedVerbTense][idx];
+            const say = `${pr.split('/')[0].trim()} ${form}`;
+            return `<tr><td>${escapeHtml(pr)}</td><td data-say="${escapeHtml(say)}"><span>${escapeHtml(form)}</span><span style="font-size:11px;color:var(--text-muted);">Ascultă</span></td></tr>`;
+          }).join('')}
+        </table>
+        <p style="margin:12px 0 0;font-size:12px;color:var(--text-secondary);border-top:1px solid var(--border);padding-top:10px;">${escapeHtml(v.note)}</p>
+      </div>
+    `;
+    el.querySelectorAll('[data-vi]').forEach(b => b.onclick = () => { selectedVerbIdx = Number(b.dataset.vi); renderGrammar('verbs'); });
+    el.querySelectorAll('[data-vt]').forEach(b => b.onclick = () => { selectedVerbTense = b.dataset.vt; renderGrammar('verbs'); });
+    el.querySelectorAll('[data-say]').forEach(td => td.onclick = () => ProntoAudio.speakIt(td.dataset.say, 0.9));
+    return;
+  }
+
+  if (section === 'pronunciation') {
+    GRAMMAR_DATA.pronunciation.forEach(item => {
+      const c = document.createElement('div'); c.className = 'clean-card';
+      c.innerHTML = `<div style="font-weight:700;font-size:15px;margin-bottom:4px;">${escapeHtml(item.rule)}</div><div style="font-size:13px;color:var(--text-secondary);margin-bottom:10px;">${escapeHtml(item.sound)}</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${item.examples.map(ex => `<button class="bubble-say" style="margin:0;" data-s="${escapeHtml(ex.split('(')[0].trim())}">${escapeHtml(ex)}</button>`).join('')}</div>`;
+      c.querySelectorAll('[data-s]').forEach(b => b.onclick = () => ProntoAudio.speakIt(b.dataset.s, 0.85));
+      el.appendChild(c);
+    });
+  } else if (section === 'falsi' || section === 'slang') {
+    const cat = section === 'falsi' ? 'Falsi Amici' : 'Slang';
+    vocab.filter(w => w.cat === cat).forEach(item => {
+      const c = document.createElement('div'); c.className = 'clean-card';
+      c.innerHTML = `<div style="font-weight:700;font-size:15px;margin-bottom:3px;">${escapeHtml(item.it)} — <span style="color:var(--accent);">${escapeHtml(item.ro)}</span></div>${item.note ? `<div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">${escapeHtml(item.note)}</div>` : ''}<button class="bubble-say" style="margin:0;" data-s="${escapeHtml(item.exIt)}">${escapeHtml(item.exIt)}</button>`;
+      c.querySelector('[data-s]').onclick = () => ProntoAudio.speakIt(item.exIt, 0.9);
+      el.appendChild(c);
+    });
+  } else if (section === 'articles' || section === 'prepositions') {
+    GRAMMAR_DATA[section].forEach(item => {
+      const c = document.createElement('div'); c.className = 'clean-card';
+      c.innerHTML = `<div style="font-weight:700;font-size:15px;margin-bottom:4px;">${escapeHtml(item.type)}</div><div style="font-size:13px;color:var(--text-secondary);margin-bottom:10px;">${escapeHtml(item.when)}</div><button class="bubble-say" style="margin:0;" data-s="${escapeHtml(item.example)}">${escapeHtml(item.example)}</button>`;
+      c.querySelector('[data-s]').onclick = () => ProntoAudio.speakIt(item.example, 0.85);
+      el.appendChild(c);
+    });
+  } else if (section === 'questions') {
+    GRAMMAR_DATA.questions.forEach(q => {
+      const c = document.createElement('div'); c.className = 'clean-card';
+      c.innerHTML = `<div style="font-weight:700;font-size:15px;margin-bottom:8px;">${escapeHtml(q.it)} — <span style="color:var(--text-secondary);font-weight:500;">${escapeHtml(q.ro)}</span></div><button class="bubble-say" style="margin:0;" data-s="${escapeHtml(q.ex)}">${escapeHtml(q.ex)}</button>`;
+      c.querySelector('[data-s]').onclick = () => ProntoAudio.speakIt(q.ex, 0.9);
+      el.appendChild(c);
+    });
+  }
+}
+
+// --- Dictionary & Bulk Import ---
+function renderVocabFilters() {
+  const filters = ['Toate', 'Slăbiciuni', 'Stăpânite', 'Noi', ...getAllCategories().filter(c => c !== 'Toate')];
+  const el = document.getElementById('vocabFilterPills');
+  el.innerHTML = '';
+  filters.forEach(f => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (f === vocabFilter ? ' active' : '');
+    b.textContent = f;
+    b.onclick = () => { vocabFilter = f; renderVocabFilters(); renderVocabList(); };
+    el.appendChild(b);
+  });
+}
+
 function renderVocabList() {
-  const query = normalizeStr(document.getElementById('vocabSearch').value);
+  const q = normalizeStr(document.getElementById('vocabSearch').value);
   const filtered = vocab.filter(w => {
     const m = getWordMastery(w.id);
+    const isLeech = (srs[w.id]?.lapses || 0) >= 2;
+    if (vocabFilter === 'Slăbiciuni' && !isLeech) return false;
     if (vocabFilter === 'Noi' && m !== 'new') return false;
-    if (vocabFilter === 'În curs' && m !== 'learning') return false;
     if (vocabFilter === 'Stăpânite' && m !== 'mastered') return false;
-    if (!['Toate', 'Noi', 'În curs', 'Stăpânite'].includes(vocabFilter) && (w.cat || 'Personal') !== vocabFilter) {
-      return false;
-    }
-    if (query) {
-      const hay = normalizeStr(`${w.it} ${w.ro} ${w.cat || ''} ${w.exIt || ''}`);
-      return hay.includes(query);
-    }
+    if (!['Toate', 'Slăbiciuni', 'Noi', 'Stăpânite'].includes(vocabFilter) && (w.cat || 'Personal') !== vocabFilter) return false;
+    if (q) return normalizeStr(`${w.it} ${w.ro} ${w.cat || ''} ${w.exIt || ''}`).includes(q);
     return true;
   });
 
@@ -927,56 +1065,42 @@ function renderVocabList() {
   const container = document.getElementById('vocabList');
   container.innerHTML = '';
 
-  filtered.forEach(w => {
+  filtered.slice(0, 160).forEach(w => {
     const m = getWordMastery(w.id);
-    const dotClass = m === 'mastered' ? 'dot-mastered' : (m === 'learning' ? 'dot-learning' : 'dot-new');
+    const isLeech = (srs[w.id]?.lapses || 0) >= 2;
+    const dot = isLeech ? 'dot-leech' : (m === 'mastered' ? 'dot-mastered' : (m === 'learning' ? 'dot-learning' : 'dot-new'));
     const row = document.createElement('div');
     row.className = 'vocab-row';
-
     row.innerHTML = `
-      <div class="vocab-info">
-        <div class="vocab-it">
-          <span class="mastery-dot ${dotClass}"></span>
-          <span>${escapeHtml(w.it)}</span>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;">
+          <span class="dot ${dot}"></span><span>${escapeHtml(w.it)}</span>
         </div>
-        <div class="vocab-ro">${escapeHtml(w.ro)}</div>
-        <div class="vocab-meta">
-          <span>${escapeHtml(w.cat || 'Personal')}</span>
-          ${w.pron ? `<span>• /${escapeHtml(w.pron)}/</span>` : ''}
-        </div>
+        <div style="font-size:13px;color:var(--text-secondary);margin-top:2px;">${escapeHtml(w.ro)}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${escapeHtml(w.cat || 'Personal')}${w.pron ? ` • /${escapeHtml(w.pron)}/` : ''}</div>
       </div>
-      <div class="vocab-actions">
-        <button class="icon-btn" title="Pronunță" data-speak="${escapeHtml(w.it)}">🔊</button>
-        <button class="icon-btn" title="Editează" data-edit="${escapeHtml(w.id)}">✏️</button>
-        <button class="icon-btn" title="Șterge" data-del="${escapeHtml(w.id)}">🗑️</button>
+      <div style="display:flex;gap:6px;">
+        <button class="icon-circle" style="width:34px;height:34px;" data-sp aria-label="Ascultă"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
+        <button class="icon-circle" style="width:34px;height:34px;" data-ed aria-label="Editează"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
       </div>
     `;
-
-    row.querySelector('[data-speak]').onclick = () => speakItalian(w.it, 1.0);
-    row.querySelector('[data-edit]').onclick = () => openWordModal(w.id);
-    row.querySelector('[data-del]').onclick = () => deleteWord(w.id);
+    row.querySelector('[data-sp]').onclick = () => ProntoAudio.speakIt(w.it, 1.0);
+    row.querySelector('[data-ed]').onclick = () => openWordModal(w.id);
     container.appendChild(row);
   });
 }
 
 function openWordModal(wordId = null) {
-  const modal = document.getElementById('wordModal');
-  const existing = wordId ? vocab.find(w => w.id === wordId) : null;
-
-  document.getElementById('modalTitle').textContent = existing ? 'Editează cuvântul' : 'Adaugă cuvânt nou';
-  document.getElementById('editWordId').value = existing ? existing.id : '';
-  document.getElementById('formIt').value = existing ? existing.it : '';
-  document.getElementById('formRo').value = existing ? existing.ro : '';
-  document.getElementById('formPron').value = existing ? (existing.pron || '') : '';
-  document.getElementById('formCat').value = existing ? (existing.cat || 'Personal') : 'Personal';
-  document.getElementById('formExIt').value = existing ? (existing.exIt || '') : '';
-  document.getElementById('formExRo').value = existing ? (existing.exRo || '') : '';
-
-  modal.classList.add('open');
-}
-
-function closeWordModal() {
-  document.getElementById('wordModal').classList.remove('open');
+  const ex = wordId ? vocab.find(w => w.id === wordId) : null;
+  document.getElementById('modalTitle').textContent = ex ? 'Editează cuvânt' : 'Adaugă cuvânt';
+  document.getElementById('editWordId').value = ex ? ex.id : '';
+  document.getElementById('formIt').value = ex ? ex.it : '';
+  document.getElementById('formRo').value = ex ? ex.ro : '';
+  document.getElementById('formPron').value = ex ? (ex.pron || '') : '';
+  document.getElementById('formCat').value = ex ? (ex.cat || 'Personal') : 'Personal';
+  document.getElementById('formExIt').value = ex ? (ex.exIt || '') : '';
+  document.getElementById('formExRo').value = ex ? (ex.exRo || '') : '';
+  document.getElementById('wordModal').classList.add('open');
 }
 
 function saveWordForm() {
@@ -987,249 +1111,139 @@ function saveWordForm() {
   const cat = document.getElementById('formCat').value;
   const exIt = document.getElementById('formExIt').value.trim();
   const exRo = document.getElementById('formExRo').value.trim();
-
-  if (!it || !ro) {
-    showToast('Completează italiană și română');
-    return;
-  }
+  if (!it || !ro) { showToast('Completează italiană și română'); return; }
 
   if (id) {
     const idx = vocab.findIndex(w => w.id === id);
-    if (idx !== -1) {
-      vocab[idx] = { ...vocab[idx], it, ro, pron, cat, exIt, exRo };
-    }
-    showToast('Cuvânt actualizat ✓');
+    if (idx !== -1) vocab[idx] = { ...vocab[idx], it, ro, pron, cat, exIt, exRo };
+    showToast('Actualizat');
   } else {
-    vocab.unshift({
-      id: 'u_' + Date.now(),
-      it,
-      ro,
-      pron,
-      cat,
-      exIt,
-      exRo,
-      level: 'Personal'
-    });
-    showToast('Cuvânt adăugat ✓');
+    vocab.unshift({ id: 'u_' + Date.now(), it, ro, pron, cat, exIt, exRo, level: 'Personal' });
+    showToast('Cuvânt adăugat');
   }
-
   saveState();
-  closeWordModal();
+  closeModal('wordModal');
   renderVocabFilters();
   renderVocabList();
 }
 
-function deleteWord(id) {
-  if (!confirm('Ștergi acest cuvânt din dicționar?')) return;
-  vocab = vocab.filter(w => w.id !== id);
-  delete srs[id];
-  saveState();
-  renderVocabList();
-  showToast('Cuvânt șters');
+function openBulkModal() {
+  document.getElementById('bulkText').value = '';
+  document.getElementById('bulkModal').classList.add('open');
 }
 
-// =========================================================
-// VIEW 4: GRAMMAR GUIDE
-// =========================================================
-function renderGrammar(section, clickedBtn = null) {
-  if (clickedBtn) {
-    document.querySelectorAll('#grammarTabs .chip').forEach(c => c.classList.remove('active'));
-    clickedBtn.classList.add('active');
-  } else {
-    const first = document.querySelector('#grammarTabs .chip');
-    if (first && section === 'pronunciation') {
-      document.querySelectorAll('#grammarTabs .chip').forEach(c => c.classList.remove('active'));
-      first.classList.add('active');
+function processBulkImport() {
+  const raw = document.getElementById('bulkText').value.trim();
+  const cat = document.getElementById('bulkCat').value;
+  if (!raw) { showToast('Lipește cel puțin un rând'); return; }
+
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let added = 0; const ts = Date.now();
+  lines.forEach((line, i) => {
+    const p = line.split(/[;|\t]/).map(s => s.trim());
+    if (p.length >= 2 && p[0] && p[1]) {
+      vocab.unshift({ id: `b_${ts}_${i}`, it: p[0], ro: p[1], pron: '', cat, exIt: p[2] || '', exRo: p[3] || '', level: 'Personal' });
+      added++;
     }
-  }
-
-  const container = document.getElementById('grammarContent');
-  container.innerHTML = '';
-
-  if (section === 'pronunciation') {
-    GRAMMAR_DATA.pronunciation.forEach(item => {
-      const card = document.createElement('div');
-      card.className = 'grammar-card';
-      const pills = item.examples.map(ex => {
-        const wordOnly = ex.split('(')[0].trim();
-        return `<button class="ex-pill" data-say="${escapeHtml(wordOnly)}">🔊 ${escapeHtml(ex)}</button>`;
-      }).join('');
-      card.innerHTML = `
-        <h3>${escapeHtml(item.rule)}</h3>
-        <p>${escapeHtml(item.sound)}</p>
-        <div class="example-pills">${pills}</div>
-      `;
-      card.querySelectorAll('[data-say]').forEach(btn => {
-        btn.onclick = () => speakItalian(btn.dataset.say, 0.85);
-      });
-      container.appendChild(card);
-    });
-  } else if (section === 'articles') {
-    GRAMMAR_DATA.articles.forEach(item => {
-      const card = document.createElement('div');
-      card.className = 'grammar-card';
-      card.innerHTML = `
-        <h3>${escapeHtml(item.type)}</h3>
-        <p>${escapeHtml(item.when)}</p>
-        <div class="example-pills">
-          <button class="ex-pill" data-say="${escapeHtml(item.example)}">🔊 ${escapeHtml(item.example)}</button>
-        </div>
-      `;
-      card.querySelector('[data-say]').onclick = () => speakItalian(item.example, 0.85);
-      container.appendChild(card);
-    });
-  } else if (section === 'verbs') {
-    GRAMMAR_DATA.verbs.forEach(v => {
-      const card = document.createElement('div');
-      card.className = 'grammar-card';
-      const rows = v.forms.map(([pron, form]) =>
-        `<tr><td>${escapeHtml(pron)}</td><td data-say="${escapeHtml(pron.split('/')[0].trim() + ' ' + form)}">🔊 ${escapeHtml(form)}</td></tr>`
-      ).join('');
-      card.innerHTML = `
-        <h3>${escapeHtml(v.inf)} — ${escapeHtml(v.ro)}</h3>
-        <table class="verb-table">${rows}</table>
-      `;
-      card.querySelectorAll('[data-say]').forEach(td => {
-        td.onclick = () => speakItalian(td.dataset.say, 0.9);
-      });
-      container.appendChild(card);
-    });
-  } else if (section === 'questions') {
-    GRAMMAR_DATA.questions.forEach(q => {
-      const card = document.createElement('div');
-      card.className = 'grammar-card';
-      card.innerHTML = `
-        <h3>${escapeHtml(q.it)} — ${escapeHtml(q.ro)}</h3>
-        <div class="example-pills">
-          <button class="ex-pill" data-say="${escapeHtml(q.ex)}">🔊 ${escapeHtml(q.ex)}</button>
-        </div>
-      `;
-      card.querySelector('[data-say]').onclick = () => speakItalian(q.ex, 0.9);
-      container.appendChild(card);
-    });
-  }
+  });
+  if (!added) { showToast('Format: italiană ; română'); return; }
+  saveState(); closeModal('bulkModal'); renderVocabFilters(); renderVocabList();
+  ProntoAudio.sfxCorrect(); showToast(`${added} cuvinte importate`);
 }
 
 // =========================================================
-// VIEW 5: STATS, RANKS, SETTINGS & BACKUP
+// TAB 3: PROGRES, CURRICULUM ACCORDION & SETĂRI
 // =========================================================
-const RANKS = [
-  { min: 0, title: 'Principiante', emoji: '🌱' },
-  { min: 150, title: 'Viaggiatore', emoji: '🧭' },
-  { min: 400, title: 'Esploratore', emoji: '🗺️' },
-  { min: 800, title: 'Conversatore', emoji: '💬' },
-  { min: 1500, title: 'Appassionato', emoji: '⭐' },
-  { min: 3000, title: 'Maestro Italiano', emoji: '🏆' }
-];
+function renderProgress() {
+  applySettingsUI();
 
-function renderStatsView() {
-  const xp = meta.xp || 0;
-  let rankIdx = 0;
-  for (let i = 0; i < RANKS.length; i++) {
-    if (xp >= RANKS[i].min) rankIdx = i;
-  }
-  const curRank = RANKS[rankIdx];
-  const nextRank = RANKS[rankIdx + 1];
+  const minsToday = Math.floor((meta.dailySeconds[todayKey()] || 0) / 60);
+  const allNodes = getAllCurriculumNodes();
+  const mastered = vocab.filter(w => getWordMastery(w.id) === 'mastered').length;
 
-  document.getElementById('rankTitle').textContent = curRank.title;
-  document.getElementById('rankEmoji').textContent = curRank.emoji;
-  document.getElementById('rankSub').textContent = nextRank
-    ? `${xp} XP • Următorul nivel (${nextRank.title}) la ${nextRank.min} XP`
-    : `${xp} XP • Nivel maxim atins!`;
+  document.getElementById('stStreak').textContent = String(meta.streak || 0);
+  document.getElementById('stMinsToday').textContent = `${minsToday} min`;
+  document.getElementById('stLessons').textContent = `${meta.completedNodes.length} / ${allNodes.length}`;
+  document.getElementById('stMastered').textContent = String(mastered);
 
-  let mastered = 0;
-  let learning = 0;
-  vocab.forEach(w => {
-    const m = getWordMastery(w.id);
-    if (m === 'mastered') mastered++;
-    else if (m === 'learning') learning++;
-  });
-
-  document.getElementById('statMastered').textContent = `${mastered}/${vocab.length}`;
-  document.getElementById('statLearning').textContent = learning;
-  document.getElementById('statTotalReps').textContent = meta.totalReps || 0;
-  document.getElementById('statStreakDays').textContent = `${meta.streak || 0} ${(meta.streak || 0) === 1 ? 'zi' : 'zile'}`;
-
-  // 7-day activity chart
-  const dayNames = ['Dum', 'Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm'];
-  const counts = [];
-  let weekSum = 0;
-  for (let i = 6; i >= 0; i--) {
+  // 91-Day Heatmap
+  const hm = document.getElementById('heatmapGrid');
+  hm.innerHTML = '';
+  let activeDays = 0;
+  for (let i = 90; i >= 0; i--) {
     const key = dateKeyOffset(i);
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const c = meta.dailyLog[key] || 0;
-    weekSum += c;
-    counts.push({ label: dayNames[d.getDay()], count: c });
+    const mins = Math.floor((meta.dailySeconds[key] || 0) / 60);
+    if ((meta.dailySeconds[key] || 0) > 0) activeDays++;
+    let cls = '';
+    if (mins >= 15) cls = 'hm-4';
+    else if (mins >= 10) cls = 'hm-3';
+    else if (mins >= 4) cls = 'hm-2';
+    else if ((meta.dailySeconds[key] || 0) > 0) cls = 'hm-1';
+    const cell = document.createElement('div');
+    cell.className = `hm-cell ${cls}`;
+    cell.title = `${key}: ${mins} min`;
+    hm.appendChild(cell);
   }
-  document.getElementById('statWeekTotal').textContent = `${weekSum} carduri`;
+  document.getElementById('hmActiveDays').textContent = `${activeDays} zile active`;
 
-  const maxC = Math.max(settings.dailyGoal || 20, ...counts.map(x => x.count));
-  const chart = document.getElementById('weeklyChart');
-  chart.innerHTML = '';
-  counts.forEach(item => {
-    const pct = Math.max(5, Math.round((item.count / maxC) * 100));
-    const col = document.createElement('div');
-    col.className = 'bar-col';
-    col.innerHTML = `
-      <div class="bar-fill" style="height:${pct}%;" title="${item.count} carduri"></div>
-      <div class="bar-label">${item.label}</div>
-    `;
-    chart.appendChild(col);
-  });
+  // Collapsible Curriculum Accordion (6 units cleanly tucked away)
+  const acc = document.getElementById('curriculumAccordion');
+  acc.innerHTML = '';
+  const nextNode = getNextCurriculumNode();
 
-  // Category breakdown
-  const catContainer = document.getElementById('categoryStatsList');
-  catContainer.innerHTML = '';
-  getAllCategories().filter(c => c !== 'Toate').forEach(cat => {
-    const list = vocab.filter(w => (w.cat || 'Personal') === cat);
-    const done = list.filter(w => getWordMastery(w.id) !== 'new').length;
-    const pct = list.length ? Math.round((done / list.length) * 100) : 0;
-    const row = document.createElement('div');
-    row.className = 'cat-progress-row';
-    row.innerHTML = `
-      <div class="cat-progress-head">
-        <span>${escapeHtml(cat)}</span>
-        <span>${done} / ${list.length} (${pct}%)</span>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" style="width:${pct}%;"></div>
-      </div>
+  COURSE_UNITS.forEach(unit => {
+    const doneInUnit = unit.nodes.filter(n => meta.completedNodes.includes(n.id)).length;
+    const isCurrentUnit = nextNode && nextNode.unit.id === unit.id;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'unit-acc' + (isCurrentUnit ? ' open' : '');
+    wrap.innerHTML = `
+      <button class="unit-acc-head">
+        <div>
+          <div style="font-size:15px;font-weight:700;">${escapeHtml(unit.title)} — ${escapeHtml(unit.subtitle)}</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">${unit.level} • ${doneInUnit}/${unit.nodes.length} finalizate</div>
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="unit-acc-body"></div>
     `;
-    catContainer.appendChild(row);
+    wrap.querySelector('.unit-acc-head').onclick = () => wrap.classList.toggle('open');
+
+    const body = wrap.querySelector('.unit-acc-body');
+    unit.nodes.forEach(node => {
+      const done = meta.completedNodes.includes(node.id);
+      const row = document.createElement('button');
+      row.className = 'curr-lesson-row';
+      row.innerHTML = `
+        <span>${escapeHtml(node.title)}</span>
+        <span class="tag-badge ${done ? 'green' : ''}">${done ? 'Terminat' : `~${node.mins || 3} min`}</span>
+      `;
+      row.onclick = () => launchCurriculumStep(unit, node);
+      body.appendChild(row);
+    });
+    acc.appendChild(wrap);
   });
 }
 
 function updateSettings() {
   settings.theme = document.getElementById('settingTheme').value;
-  settings.dailyGoal = Number(document.getElementById('settingGoal').value) || 20;
+  settings.dailyGoalMins = Number(document.getElementById('settingGoalMins').value) || 10;
   settings.autoSpeak = document.getElementById('settingAutoSpeak').value;
+  settings.sfx = document.getElementById('settingSfx').value;
   saveState();
   applySettingsUI();
-  updateHeaderStats();
-  showToast('Setări salvate ✓');
+  renderHome();
+  showToast('Setări salvate');
 }
 
 function exportBackup() {
-  const payload = {
-    app: 'Pronto! Italiana Pro',
-    version: 2,
-    exportedAt: new Date().toISOString(),
-    vocab,
-    srs,
-    meta,
-    settings
-  };
+  const payload = { app: 'Pronto v5', version: 5, exportedAt: new Date().toISOString(), vocab, srs, meta, settings };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url;
-  a.download = `pronto-italiana-backup-${todayKey()}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-  showToast('Backup descărcat ✓');
+  a.href = url; a.download = `pronto-backup-${todayKey()}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  showToast('Backup salvat');
 }
 
 function importBackup(event) {
@@ -1239,68 +1253,38 @@ function importBackup(event) {
   reader.onload = (e) => {
     try {
       const data = JSON.parse(e.target.result);
-      if (!data || !Array.isArray(data.vocab)) throw new Error('Format invalid');
+      if (!data || !Array.isArray(data.vocab)) throw new Error('Invalid');
       vocab = data.vocab;
       srs = data.srs || {};
       meta = Object.assign(meta, data.meta || {});
       settings = Object.assign(settings, data.settings || {});
-      saveState();
-      applySettingsUI();
-      updateHeaderStats();
-      renderStatsView();
-      showToast('Backup restaurat cu succes ✓');
-    } catch (err) {
-      showToast('Fișier backup invalid');
-    }
+      saveState(); applySettingsUI(); renderHome(); renderProgress();
+      showToast('Backup restaurat');
+    } catch (err) { showToast('Fișier backup invalid'); }
   };
   reader.readAsText(file);
   event.target.value = '';
 }
 
 function resetAllProgress() {
-  if (!confirm('Sigur vrei să resetezi tot progresul SRS, XP și streak-ul? Cuvintele tale personalizate rămân intacte.')) return;
+  if (!confirm('Resetezi tot progresul și statisticile? Cuvintele adăugate manual rămân.')) return;
   srs = {};
-  meta = { xp: 0, streak: 0, lastStudyDate: null, dailyLog: {}, totalReps: 0, bestMatchTime: null };
-  saveState();
-  updateHeaderStats();
-  renderStatsView();
+  meta = { streak: 0, lastStudyDate: null, dailySeconds: {}, completedNodes: [], completedStories: [], totalReps: 0 };
+  saveState(); renderHome(); renderProgress();
   showToast('Progres resetat');
 }
 
-// --- Network status indicator ---
 function updateOnlineStatus() {
-  const banner = document.getElementById('offlineBanner');
-  banner.classList.toggle('visible', !navigator.onLine);
+  document.getElementById('offlineBanner').classList.toggle('visible', !navigator.onLine);
 }
 
-// --- Keyboard shortcuts (handy when testing on PC) ---
-document.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
-    if (e.key === 'Enter' && e.target.id === 'typeInput') {
-      if (!typeAnswered) checkTypingAnswer();
-      else nextTypingQuestion();
-    }
-    return;
-  }
-  const studyActive = document.getElementById('view-study').classList.contains('active');
-  if (!studyActive || !currentCard) return;
-
-  if (e.code === 'Space') {
-    e.preventDefault();
-    flipCard();
-  } else if (isCardFlipped && ['1', '2', '3', '4'].includes(e.key)) {
-    rateCard(Number(e.key) - 1);
-  }
-});
-
-// --- Bootstrap ---
-window.addEventListener('DOMContentLoaded', () => {
-  loadState();
-  initVoices();
+window.addEventListener('DOMContentLoaded', async () => {
+  ProntoAudio.initVoices();
+  await initState();
   applySettingsUI();
-  updateHeaderStats();
   updateOnlineStatus();
-  buildStudyQueue();
+  initTinderSwipe();
+  renderHome();
 
   window.addEventListener('online', updateOnlineStatus);
   window.addEventListener('offline', updateOnlineStatus);
