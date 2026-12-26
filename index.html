@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Pronto! — Italiană Offline</title>
+
+  <!-- iOS PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pronto! IT">
+  <meta name="theme-color" content="#0b1120">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="tricolor-bar" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-flag" aria-hidden="true"></div>
+        <div>
+          <h1 class="brand-title">Pronto!</h1>
+          <div class="brand-sub">Italiană Offline • SRS</div>
+        </div>
+      </div>
+      <div class="header-pills">
+        <div class="stat-pill streak" title="Zile consecutive">🔥 <span id="hdrStreak">0</span></div>
+        <div class="stat-pill xp" title="Puncte XP">⚡ <span id="hdrXp">0</span></div>
+      </div>
+    </header>
+
+    <div id="offlineBanner" class="offline-banner">
+      <span>● Mod Offline activ — totul funcționează local</span>
+    </div>
+
+    <!-- ================= VIEW 1: STUDY (SRS FLASHCARDS) ================= -->
+    <main id="view-study" class="view active">
+      <div class="daily-strip">
+        <div class="daily-strip-top">
+          <span>Obiectiv zilnic</span>
+          <span id="dailyProgressText">0 / 20</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="dailyProgressBar"></div>
+        </div>
+      </div>
+
+      <div id="studyCategoryPills" class="scroll-pills"></div>
+
+      <div class="study-toolbar">
+        <div class="queue-status" id="queueStatus">Se încarcă...</div>
+        <div class="toolbar-actions">
+          <button class="mini-toggle" id="btnDirToggle" onclick="toggleDirection()">IT → RO</button>
+          <button class="mini-toggle active" id="btnPronToggle" onclick="togglePronHint()">Fonetica</button>
+        </div>
+      </div>
+
+      <div id="studyCardContainer">
+        <div class="card-scene">
+          <div class="flashcard-3d" id="flashcard3d" onclick="flipCard()">
+            <!-- Front -->
+            <div class="card-face front">
+              <div class="card-top-row">
+                <div class="card-badges">
+                  <span class="pill-tag lang-it" id="frontLangBadge">ITALIANĂ</span>
+                  <span class="pill-tag" id="frontCatBadge">Bază</span>
+                  <span class="pill-tag" id="frontLevelBadge">A1</span>
+                </div>
+                <div class="audio-group" id="frontAudioGroup">
+                  <button class="icon-btn" title="Ascultă" onclick="event.stopPropagation(); speakCurrent(1.0)">🔊</button>
+                  <button class="icon-btn" title="Ascultă rar" onclick="event.stopPropagation(); speakCurrent(0.65)">🐢</button>
+                </div>
+              </div>
+
+              <div class="card-center">
+                <p class="card-main-word" id="frontWord">Ciao</p>
+                <div class="card-pron" id="frontPron">ciao</div>
+              </div>
+
+              <div class="card-footer-hint">Apasă cardul pentru răspuns</div>
+            </div>
+
+            <!-- Back -->
+            <div class="card-face back">
+              <div class="card-top-row">
+                <div class="card-badges">
+                  <span class="pill-tag lang-ro" id="backLangBadge">ROMÂNĂ</span>
+                  <span class="pill-tag" id="backBoxBadge">Nou</span>
+                </div>
+                <div class="audio-group">
+                  <button class="icon-btn" title="Ascultă cuvântul" onclick="event.stopPropagation(); speakCurrent(1.0)">🔊</button>
+                  <button class="icon-btn" title="Ascultă exemplul" onclick="event.stopPropagation(); speakCurrentExample()">💬</button>
+                </div>
+              </div>
+
+              <div class="card-center">
+                <p class="card-main-word" id="backWord">Salut / Pa</p>
+                <div class="card-pron hidden" id="backPron"></div>
+                <div class="card-example-box" id="backExampleBox">
+                  <p class="ex-it" id="backExIt"></p>
+                  <p class="ex-ro" id="backExRo"></p>
+                </div>
+              </div>
+
+              <div class="card-footer-hint">Evaluează cât de ușor ți-ai amintit</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="revealAction" class="srs-prompt">
+          <button class="btn-reveal" onclick="flipCard()">Arată răspunsul</button>
+        </div>
+
+        <div id="ratingActions" class="srs-grid hidden">
+          <button class="srs-btn srs-again" onclick="rateCard(0)">
+            <strong>Din nou</strong>
+            <span id="int0">5 min</span>
+          </button>
+          <button class="srs-btn srs-hard" onclick="rateCard(1)">
+            <strong>Greu</strong>
+            <span id="int1">12 ore</span>
+          </button>
+          <button class="srs-btn srs-good" onclick="rateCard(2)">
+            <strong>Bine</strong>
+            <span id="int2">1 zi</span>
+          </button>
+          <button class="srs-btn srs-easy" onclick="rateCard(3)">
+            <strong>Ușor</strong>
+            <span id="int3">4 zile</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Queue Completed Screen -->
+      <div id="studyDoneBox" class="done-box hidden">
+        <div class="done-emoji">🎉</div>
+        <h2>Bravissimo!</h2>
+        <p id="studyDoneMsg">Ai terminat toate cardurile programate pentru acum în această categorie.</p>
+        <div class="btn-row">
+          <button class="btn-primary" onclick="startExtraPractice()">Exersează liber</button>
+          <button class="btn-secondary" onclick="switchView('practice')">Mergi la Quiz</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================= VIEW 2: PRACTICE HUB ================= -->
+    <section id="view-practice" class="view">
+      <div class="segmented">
+        <button class="seg-btn active" id="modeQuizBtn" onclick="setPracticeMode('quiz')">Quiz</button>
+        <button class="seg-btn" id="modeTypeBtn" onclick="setPracticeMode('type')">Scriere</button>
+        <button class="seg-btn" id="modeMatchBtn" onclick="setPracticeMode('match')">Potrivire</button>
+      </div>
+
+      <div id="practiceCatPills" class="scroll-pills"></div>
+
+      <!-- Quiz Subview -->
+      <div id="practice-quiz" class="panel-card">
+        <div class="quiz-header">
+          <span id="quizCounter">Întrebare #1</span>
+          <span class="combo-badge">Combo ×<span id="quizCombo">0</span></span>
+        </div>
+        <div style="text-align:center; margin-bottom:8px;">
+          <button class="icon-btn" onclick="speakQuizWord()">🔊</button>
+          <button class="icon-btn" onclick="speakQuizWord(0.65)">🐢</button>
+        </div>
+        <div class="quiz-prompt-word" id="quizWord">Ciao</div>
+        <div class="quiz-sub" id="quizSub">Alege traducerea corectă</div>
+        <div class="quiz-options" id="quizOptions"></div>
+        <div class="feedback-banner" id="quizFeedback"></div>
+        <button class="btn-primary hidden" id="quizNextBtn" style="margin-top:12px;" onclick="nextQuizQuestion()">Următoarea întrebare →</button>
+      </div>
+
+      <!-- Typing Subview -->
+      <div id="practice-type" class="panel-card hidden">
+        <div class="quiz-header">
+          <span>Scrie în italiană</span>
+          <span class="combo-badge">Scor: <span id="typeScore">0</span></span>
+        </div>
+        <div class="quiz-prompt-word" id="typePromptRo">Mulțumesc</div>
+        <div class="quiz-sub" id="typeHintCat">Categorie: Bază</div>
+
+        <input id="typeInput" class="type-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Scrie traducerea în italiană...">
+
+        <div class="accent-bar">
+          <button class="accent-key" type="button" onclick="insertAccent(this.textContent)">à</button>
+          <button class="accent-key" type="button" onclick="insertAccent(this.textContent)">è</button>
+          <button class="accent-key" type="button" onclick="insertAccent(this.textContent)">é</button>
+          <button class="accent-key" type="button" onclick="insertAccent(this.textContent)">ì</button>
+          <button class="accent-key" type="button" onclick="insertAccent(this.textContent)">ò</button>
+          <button class="accent-key" type="button" onclick="insertAccent(this.textContent)">ù</button>
+          <button class="accent-key" type="button" onclick="insertAccent(this.textContent)">'</button>
+        </div>
+
+        <div class="btn-row" id="typeActionBtns">
+          <button class="btn-secondary" onclick="showTypeHint()">Indiciu</button>
+          <button class="btn-primary" onclick="checkTypingAnswer()">Verifică</button>
+        </div>
+
+        <div class="feedback-banner" id="typeFeedback"></div>
+        <button class="btn-primary hidden" id="typeNextBtn" style="margin-top:12px;" onclick="nextTypingQuestion()">Următorul cuvânt →</button>
+      </div>
+
+      <!-- Match Game Subview -->
+      <div id="practice-match" class="panel-card hidden">
+        <div class="quiz-header">
+          <span>⏱️ <span id="matchTimer">0.0s</span></span>
+          <span class="combo-badge">Record: <span id="matchBest">—</span></span>
+        </div>
+        <p class="quiz-sub" style="margin-top:0;">Potrivește perechile italiană ↔ română cât mai repede</p>
+        <div class="match-grid">
+          <div class="match-col" id="matchColIt"></div>
+          <div class="match-col" id="matchColRo"></div>
+        </div>
+        <div id="matchWinBox" class="feedback-banner ok hidden" style="text-align:center;">
+          <strong id="matchWinText">Super!</strong>
+          <button class="btn-primary" style="margin-top:10px;" onclick="startMatchGame()">Rundă nouă</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 3: VOCABULARY MANAGER ================= -->
+    <section id="view-vocab" class="view">
+      <div class="search-row">
+        <input id="vocabSearch" class="search-input" type="search" placeholder="Caută cuvânt IT sau RO..." oninput="renderVocabList()">
+        <button class="btn-add-fab" onclick="openWordModal()">+ Adaugă</button>
+      </div>
+
+      <div id="vocabFilterPills" class="scroll-pills"></div>
+      <div class="vocab-count" id="vocabCountText">0 cuvinte</div>
+      <div class="vocab-list" id="vocabList"></div>
+    </section>
+
+    <!-- ================= VIEW 4: GRAMMAR GUIDE ================= -->
+    <section id="view-grammar" class="view">
+      <div class="scroll-pills" id="grammarTabs">
+        <button class="chip active" onclick="renderGrammar('pronunciation', this)">Pronunție</button>
+        <button class="chip" onclick="renderGrammar('articles', this)">Articole</button>
+        <button class="chip" onclick="renderGrammar('verbs', this)">Verbe Cheie</button>
+        <button class="chip" onclick="renderGrammar('questions', this)">Întrebări</button>
+      </div>
+      <div id="grammarContent" class="grammar-list"></div>
+    </section>
+
+    <!-- ================= VIEW 5: STATS & SETTINGS ================= -->
+    <section id="view-stats" class="view">
+      <div class="rank-card">
+        <div>
+          <h2 class="rank-title" id="rankTitle">Principiante</h2>
+          <p class="rank-sub" id="rankSub">0 XP • Următorul nivel la 150 XP</p>
+        </div>
+        <div style="font-size:34px;" id="rankEmoji">🌱</div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="metric-card">
+          <div class="metric-label">Cuvinte stăpânite</div>
+          <div class="metric-value" style="color:var(--green);" id="statMastered">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">În curs de învățare</div>
+          <div class="metric-value" style="color:var(--amber);" id="statLearning">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Total repetări</div>
+          <div class="metric-value" style="color:var(--blue);" id="statTotalReps">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Serie curentă</div>
+          <div class="metric-value" style="color:var(--amber);" id="statStreakDays">0 zile</div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="quiz-header" style="margin-bottom:4px;">
+          <span>Activitate (ultimele 7 zile)</span>
+          <span id="statWeekTotal">0 carduri</span>
+        </div>
+        <div class="chart-bars" id="weeklyChart"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="quiz-header">
+          <span>Progres pe categorii</span>
+        </div>
+        <div id="categoryStatsList"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="quiz-header">
+          <span>Setări & Backup</span>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Temă vizuală</div>
+            <div class="setting-desc">Întunecat sau Luminos</div>
+          </div>
+          <select id="settingTheme" class="select-pill" onchange="updateSettings()">
+            <option value="dark">Întunecat</option>
+            <option value="light">Luminos</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Obiectiv zilnic</div>
+            <div class="setting-desc">Număr de carduri pe zi</div>
+          </div>
+          <select id="settingGoal" class="select-pill" onchange="updateSettings()">
+            <option value="10">10 / zi</option>
+            <option value="20">20 / zi</option>
+            <option value="30">30 / zi</option>
+            <option value="50">50 / zi</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Pronunție automată</div>
+            <div class="setting-desc">Citește automat cuvântul italian</div>
+          </div>
+          <select id="settingAutoSpeak" class="select-pill" onchange="updateSettings()">
+            <option value="off">Oprit</option>
+            <option value="on">Pornit</option>
+          </select>
+        </div>
+
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="btn-secondary" onclick="exportBackup()">Export Backup</button>
+          <button class="btn-secondary" onclick="document.getElementById('importFile').click()">Import Backup</button>
+          <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)">
+        </div>
+
+        <button class="btn-danger-outline" style="margin-top:10px;" onclick="resetAllProgress()">Resetează progresul SRS</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Add / Edit Word Modal -->
+  <div id="wordModal" class="modal-backdrop" onclick="if(event.target===this) closeWordModal()">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="modalTitle">Adaugă cuvânt nou</h2>
+        <button class="icon-btn" onclick="closeWordModal()">✕</button>
+      </div>
+      <input type="hidden" id="editWordId">
+      <div class="form-field">
+        <label>Italiană *</label>
+        <input id="formIt" type="text" placeholder="ex: La biblioteca">
+      </div>
+      <div class="form-field">
+        <label>Română *</label>
+        <input id="formRo" type="text" placeholder="ex: Biblioteca">
+      </div>
+      <div class="form-field">
+        <label>Pronunție fonetică (opțional)</label>
+        <input id="formPron" type="text" placeholder="ex: la bi-blio-te-ca">
+      </div>
+      <div class="form-field">
+        <label>Categorie</label>
+        <select id="formCat">
+          <option value="Bază">Bază</option>
+          <option value="Conversație">Conversație</option>
+          <option value="Mâncare">Mâncare</option>
+          <option value="Călătorie">Călătorie</option>
+          <option value="Verbe">Verbe</option>
+          <option value="Timp">Timp</option>
+          <option value="Oameni">Oameni</option>
+          <option value="Practic">Practic</option>
+          <option value="Personal">Personal</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Exemplu în italiană (opțional)</label>
+        <input id="formExIt" type="text" placeholder="ex: Studio in biblioteca.">
+      </div>
+      <div class="form-field">
+        <label>Traducere exemplu (opțional)</label>
+        <input id="formExRo" type="text" placeholder="ex: Învăț la bibliotecă.">
+      </div>
+      <button class="btn-primary" onclick="saveWordForm()">Salvează cuvântul</button>
+    </div>
+  </div>
+
+  <!-- Bottom Tab Navigation -->
+  <nav class="bottom-nav" aria-label="Navigare principală">
+    <button class="nav-item active" data-view="study" onclick="switchView('study')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h10M7 14h6"/></svg>
+      <span>Învață</span>
+    </button>
+    <button class="nav-item" data-view="practice" onclick="switchView('practice')">
+      <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <span>Exersează</span>
+    </button>
+    <button class="nav-item" data-view="vocab" onclick="switchView('vocab')">
+      <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Dicționar</span>
+    </button>
+    <button class="nav-item" data-view="grammar" onclick="switchView('grammar')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Gramatică</span>
+    </button>
+    <button class="nav-item" data-view="stats" onclick="switchView('stats')">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Progres</span>
+    </button>
+  </nav>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
