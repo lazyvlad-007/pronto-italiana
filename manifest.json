@@ -1,13 +1,13 @@
 {
   "name": "Pronto — Italiană",
   "short_name": "Pronto",
-  "description": "Aplicație minimalistă offline pentru limba italiană: lecții ghidate, SRS 3D, mod audio Hands-Free, povești bilingve, dialoguri și 16 verbe conjugate.",
+  "description": "Aplicație completă și fluidă offline pentru limba italiană: lecții ghidate, audio iOS optimizat, SRS 3D cu Undo, povești sincronizate, dialoguri Imersie Pură și 16 verbe conjugate.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
+  "background_color": "#070a12",
+  "theme_color": "#070a12",
   "icons": [
     {
       "src": "icon-192.png",

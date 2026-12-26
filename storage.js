@@ -1,17 +1,17 @@
 /* =========================================================
-   PRONTO! v5 — IndexedDB Storage Engine + Persistent Storage
-   Seamless migration from v4, v3 & v2
+   PRONTO v6 — IndexedDB Storage Engine + Persistent Storage
+   Seamless migration from v5, v4, v3 & v2
    ========================================================= */
 
 const ProntoDB = (() => {
   const DB_NAME = 'ProntoItalianaDB';
   const DB_VERSION = 1;
   const STORE_NAME = 'appState';
-  const STATE_KEY = 'main_v5';
-  const LEGACY_KEYS = ['main_v4', 'main_v3'];
+  const STATE_KEY = 'main_v6';
+  const LEGACY_KEYS = ['main_v5', 'main_v4', 'main_v3'];
 
-  const MIRROR_V5 = 'pronto_it_mirror_v5';
-  const LEGACY_MIRRORS = ['pronto_it_mirror_v4', 'pronto_it_mirror_v3'];
+  const MIRROR_V6 = 'pronto_it_mirror_v6';
+  const LEGACY_MIRRORS = ['pronto_it_mirror_v5', 'pronto_it_mirror_v4', 'pronto_it_mirror_v3'];
   const V2_KEYS = {
     VOCAB: 'pronto_it_vocab_v2',
     SRS: 'pronto_it_srs_v2',
@@ -101,8 +101,8 @@ const ProntoDB = (() => {
 
     if (!data) {
       try {
-        const m5 = JSON.parse(localStorage.getItem(MIRROR_V5));
-        if (m5 && typeof m5 === 'object') data = m5;
+        const m6 = JSON.parse(localStorage.getItem(MIRROR_V6));
+        if (m6 && typeof m6 === 'object') data = m6;
       } catch (e) {}
     }
     if (!data) data = readLegacyLocal();
@@ -110,7 +110,7 @@ const ProntoDB = (() => {
   }
 
   async function save(payload) {
-    try { localStorage.setItem(MIRROR_V5, JSON.stringify(payload)); } catch (e) {}
+    try { localStorage.setItem(MIRROR_V6, JSON.stringify(payload)); } catch (e) {}
     if (dbInstance) {
       try { await idbSet(STATE_KEY, payload); } catch (e) {}
     }
