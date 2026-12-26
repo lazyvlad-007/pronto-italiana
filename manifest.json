@@ -1,7 +1,7 @@
 {
   "name": "Pronto Studio — Italiană",
   "short_name": "Pronto",
-  "description": "Studio complet offline pentru limba italiană: SRS în context, Shadowing & microfon, Sentence Miner (tip LingQ), Structuri B1, Jurnal zilnic, Notificări iOS și Widget Scriptable.",
+  "description": "Studio animat offline pentru limba italiană: SRS inteligent cu sinonime, sistem Streak cu foculețe & scuturi, Shadowing cu microfon, Sentence Miner, Jurnal zilnic și 2 widgeturi iOS.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

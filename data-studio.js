@@ -1,4 +1,4 @@
-// PRONTO v7 — Structural Patterns (16), Shadowing Studio (15) & Daily Journal Prompts (14)
+// PRONTO v7.1 — Structural Patterns (16 with synonyms), Shadowing Studio (15) & Daily Journal Prompts (14)
 const PATTERNS_DATA = [
   {
     "id": "pat01",
@@ -19,7 +19,13 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Aș dori să rezerv o masă pentru doi.",
       "template": "___ prenotare un tavolo per due.",
-      "answer": "Vorrei"
+      "answer": "Vorrei",
+      "alt": [
+        "Voglio",
+        "Desidererei",
+        "Mi piacerebbe",
+        "Posso"
+      ]
     }
   },
   {
@@ -41,7 +47,11 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Am nevoie de o informație.",
       "template": "Ho ___ un'informazione.",
-      "answer": "bisogno di"
+      "answer": "bisogno di",
+      "alt": [
+        "necessità di",
+        "bisogno d'"
+      ]
     }
   },
   {
@@ -63,7 +73,10 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Învăț chiar acum italiană.",
       "template": "___ studiando l'italiano.",
-      "answer": "Sto"
+      "answer": "Sto",
+      "alt": [
+        "Io sto"
+      ]
     }
   },
   {
@@ -85,7 +98,11 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Abia aștept să plec mâine.",
       "template": "Non vedo ___ partire domani.",
-      "answer": "l'ora di"
+      "answer": "l'ora di",
+      "alt": [
+        "l'ora di",
+        "ora di"
+      ]
     }
   },
   {
@@ -107,7 +124,11 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Am chef să joc șah.",
       "template": "Ho ___ giocare a scacchi.",
-      "answer": "voglia di"
+      "answer": "voglia di",
+      "alt": [
+        "desiderio di",
+        "piacere di"
+      ]
     }
   },
   {
@@ -129,7 +150,10 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Citesc zece pagini înainte să dorm.",
       "template": "Leggo dieci pagine ___ dormire.",
-      "answer": "prima di"
+      "answer": "prima di",
+      "alt": [
+        "prima di andare a"
+      ]
     }
   },
   {
@@ -151,7 +175,12 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Durează o oră până pe vârf.",
       "template": "___ un'ora fino alla vetta.",
-      "answer": "Ci vuole"
+      "answer": "Ci vuole",
+      "alt": [
+        "Serve",
+        "Occorre",
+        "Ci vorrà"
+      ]
     }
   },
   {
@@ -173,7 +202,11 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Îmi ia zece minute să mă pregătesc.",
       "template": "___ dieci minuti a prepararmi.",
-      "answer": "Ci metto"
+      "answer": "Ci metto",
+      "alt": [
+        "Impiego",
+        "Io ci metto"
+      ]
     }
   },
   {
@@ -195,7 +228,13 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "E greu, dar eu reușesc!",
       "template": "È difficile, ma io ___!",
-      "answer": "ce la faccio"
+      "answer": "ce la faccio",
+      "alt": [
+        "riuscirò",
+        "riesco",
+        "ce la farò",
+        "posso farcela"
+      ]
     }
   },
   {
@@ -217,7 +256,12 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Merită să vizitezi Veneția.",
       "template": "___ visitare Venezia.",
-      "answer": "Vale la pena"
+      "answer": "Vale la pena",
+      "alt": [
+        "Merita",
+        "Ne vale la pena",
+        "Vale la pena di"
+      ]
     }
   },
   {
@@ -239,7 +283,11 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Îmi dau seama că nu e ușor.",
       "template": "Mi ___ che non è facile.",
-      "answer": "rendo conto"
+      "answer": "rendo conto",
+      "alt": [
+        "accorgo",
+        "sono reso conto"
+      ]
     }
   },
   {
@@ -261,7 +309,11 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Sunt obișnuit să învăț singur.",
       "template": "Sono ___ studiare da solo.",
-      "answer": "abituato a"
+      "answer": "abituato a",
+      "alt": [
+        "abituata a",
+        "solito"
+      ]
     }
   },
   {
@@ -283,7 +335,10 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Am găsit o soluție fără să mă grăbesc.",
       "template": "Ho trovato una soluzione ___ avere fretta.",
-      "answer": "senza"
+      "answer": "senza",
+      "alt": [
+        "senza dover"
+      ]
     }
   },
   {
@@ -305,7 +360,11 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Cum de e închis magazinul azi?",
       "template": "___ il negozio è chiuso oggi?",
-      "answer": "Come mai"
+      "answer": "Come mai",
+      "alt": [
+        "Perché",
+        "Come si spiega che"
+      ]
     }
   },
   {
@@ -327,7 +386,10 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Am ieșit în ciuda ploii.",
       "template": "Siamo usciti ___ la pioggia.",
-      "answer": "nonostante"
+      "answer": "nonostante",
+      "alt": [
+        "malgrado"
+      ]
     }
   },
   {
@@ -349,7 +411,11 @@ const PATTERNS_DATA = [
     "drill": {
       "promptRo": "Tocmai am terminat exercițiul.",
       "template": "Ho ___ finito l'esercizio.",
-      "answer": "appena"
+      "answer": "appena",
+      "alt": [
+        "giusto",
+        "ora"
+      ]
     }
   }
 ];

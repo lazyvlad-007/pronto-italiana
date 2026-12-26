@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pronto-italiana-v7';
+const CACHE_NAME = 'pronto-italiana-v7-2';
 const CORE_ASSETS = [
   "./",
   "./index.html",

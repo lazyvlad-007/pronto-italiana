@@ -129,6 +129,20 @@ const ProntoAudio = (() => {
     chime(185, 0.20, 0.16, 0.09, 'triangle', 0);
   }
 
+  function sfxIgnite() {
+    // Warm rising fire ignition shimmer (D5 -> F#5 -> A5 -> D6)
+    const notes = [587.33, 739.99, 880.0, 1174.66];
+    notes.forEach((f, i) => {
+      chime(f, i === 3 ? 0.50 : 0.18, i === 3 ? 0.22 : 0.16, i * 0.07, 'sine', 2.0);
+    });
+  }
+
+  function sfxFreeze() {
+    chime(1046.5, 0.16, 0.12, 0, 'sine', 2.5);
+    chime(1318.5, 0.24, 0.13, 0.08, 'sine', 2.5);
+    chime(1568.0, 0.32, 0.14, 0.16, 'sine', 2.0);
+  }
+
   function sfxVictory() {
     // Celebratory 5-note rising fanfare
     const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
@@ -290,6 +304,8 @@ const ProntoAudio = (() => {
     sfxMatch,
     sfxCorrect,
     sfxWrong,
+    sfxIgnite,
+    sfxFreeze,
     sfxVictory,
     speakIt: (text, rate = null, el = null) => speak(text, 'it-IT', rate, el),
     speakRo: (text, rate = 1.0, el = null) => speak(text, 'ro-RO', rate, el),

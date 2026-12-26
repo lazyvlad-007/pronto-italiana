@@ -1,5 +1,5 @@
 /* =========================================================
-   PRONTO STUDIO v7 — Core Engine, Memory, System & iOS Tools
+   PRONTO STUDIO v7.1 — Core Engine, Smart Matcher, Memory & iOS Tools
    ========================================================= */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -10,11 +10,16 @@ let journal = [];      // [{ id, date, promptIt, text, wordCount }]
 let customTexts = [];  // [{ id, title, createdAt, paragraphs: [str, ...] }]
 let meta = {
   streak: 0,
+  bestStreak: 0,
+  streakFreezes: 1,
+  frozenDates: [],
   lastStudyDate: null,
+  streakIgnitedDate: null,
   goalCelebratedDate: null,
   dailySeconds: {},
   completedStories: [],
   masteredPatterns: [],
+  patternAlts: {},     // { pat01: ['userAcceptedVariant', ...] }
   shadowedIds: [],
   bookmarks: [],
   totalReps: 0
@@ -67,25 +72,21 @@ function shuffle(arr) {
 }
 
 function normalizeStr(str) {
-  return String(str || '').toLowerCase().trim().replace(/[?!.,;:«»"()]/g, '').replace(/\s+/g, ' ');
+  return String(str || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[’`]/g, "'")
+    .replace(/[?!.,;:«»"()…]/g, '')
+    .replace(/\s+/g, ' ');
 }
 
 function stripAccents(str) {
-  return normalizeStr(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’`]/g, '');
-}
-
-function levenshtein(a, b) {
-  const m = a.length, n = b.length;
-  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
-  for (let i = 0; i <= m; i++) dp[i][0] = i;
-  for (let j = 0; j <= n; j++) dp[0][j] = j;
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      const c = a[i - 1] === b[j - 1] ? 0 : 1;
-      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + c);
-    }
-  }
-  return dp[m][n];
+  return normalizeStr(str)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/'/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function buildTypoDiffHtml(correctStr, userStr) {
@@ -100,6 +101,205 @@ function buildTypoDiffHtml(correctStr, userStr) {
     }
   }
   return html;
+}
+
+// =========================================================
+// PRONTO SMART ACCESSIBLE ANSWER MATCHER
+// Supports: Curated + Custom Synonyms, Cross-Vocab Synonyms,
+// Optional Articles, Full-Sentence / Blank-Overlap Input,
+// Gender Agreement & Damerau-Levenshtein Typo Tolerance
+// =========================================================
+const ProntoMatcher = (() => {
+  const ARTICLE_SPACE_RX = /^(il|lo|la|i|gli|le|un|uno|una|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle)\s+/i;
+  const ARTICLE_APOS_RX  = /^(l'|un'|dell'|all'|nell'|dall'|sull')/i;
+
+  function stripLeadingArticle(str) {
+    const s = String(str || '').trim().replace(/[’`]/g, "'");
+    if (ARTICLE_APOS_RX.test(s)) return s.replace(ARTICLE_APOS_RX, '').trim();
+    return s.replace(ARTICLE_SPACE_RX, '').trim();
+  }
+
+  // Optimal String Alignment (Damerau-Levenshtein): adjacent swapped letters cost 1!
+  function damerauLevenshtein(a, b) {
+    const m = a.length, n = b.length;
+    if (m === 0) return n;
+    if (n === 0) return m;
+    const d = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) d[i][0] = i;
+    for (let j = 0; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        }
+      }
+    }
+    return d[m][n];
+  }
+
+  function genderVariants(str) {
+    const clean = String(str || '').trim();
+    const out = [clean];
+    if (/^[a-zàèéìòù]+$/i.test(clean) && clean.length >= 4) {
+      if (clean.endsWith('o')) out.push(clean.slice(0, -1) + 'a', clean.slice(0, -1) + 'i', clean.slice(0, -1) + 'e');
+      else if (clean.endsWith('a')) out.push(clean.slice(0, -1) + 'o', clean.slice(0, -1) + 'e', clean.slice(0, -1) + 'i');
+    }
+    return out;
+  }
+
+  function findCrossVocabAlts(wordObj) {
+    if (!wordObj || !wordObj.ro) return [];
+    const roTokens = (s) =>
+      String(s || '')
+        .replace(/\(.*?\)/g, '')
+        .split(/[/,;]/)
+        .map(p => stripAccents(p))
+        .filter(p => p.length >= 3);
+
+    const targetSet = new Set(roTokens(wordObj.ro));
+    if (targetSet.size === 0) return [];
+    const found = [];
+
+    vocab.forEach(other => {
+      if (other.id === wordObj.id) return;
+      const parts = roTokens(other.ro);
+      if (parts.some(p => targetSet.has(p))) {
+        other.it.split('/').forEach(x => {
+          const c = x.replace(/\.\.\./g, '').trim();
+          if (c) found.push(c);
+        });
+        if (Array.isArray(other.alt)) other.alt.forEach(a => found.push(a));
+      }
+    });
+    return found;
+  }
+
+  function evaluateAnswer(userInput, opts) {
+    // opts: { primary, alts: [], template: null, wordObj: null, allowGender: true }
+    const rawUser = String(userInput || '').trim();
+    if (!rawUser) return { ok: false, kind: 'empty', matched: opts.primary };
+
+    const primary = String(opts.primary || '').replace(/\.\.\./g, '').trim();
+    const uNorm = normalizeStr(rawUser);
+    const uPlain = stripAccents(rawUser);
+    const uNoArt = stripAccents(stripLeadingArticle(rawUser));
+
+    const altList = [];
+    const seen = new Set();
+    const addAlt = (s) => {
+      const c = String(s || '').replace(/\.\.\./g, '').trim();
+      if (!c) return;
+      const k = stripAccents(c);
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      altList.push(c);
+    };
+
+    primary.split('/').forEach(addAlt);
+    if (opts.wordObj && opts.wordObj.it) opts.wordObj.it.split('/').forEach(addAlt);
+    (opts.alts || []).forEach(addAlt);
+    if (opts.wordObj && Array.isArray(opts.wordObj.alt)) opts.wordObj.alt.forEach(addAlt);
+    if (opts.wordObj) findCrossVocabAlts(opts.wordObj).forEach(addAlt);
+
+    const contextForms = [];
+    if (opts.template && opts.template.includes('___')) {
+      const [before, after] = opts.template.split('___');
+      const prevTok = before.trim().split(/\s+/).pop() || '';
+      const nextTok = after.trim().split(/\s+/)[0] || '';
+      const allBases = [primary, ...altList];
+      allBases.forEach(cand => {
+        contextForms.push({ text: opts.template.replace('___', cand), base: cand });
+        if (prevTok) contextForms.push({ text: `${prevTok} ${cand}`, base: cand });
+        if (nextTok) contextForms.push({ text: `${cand} ${nextTok}`, base: cand });
+        if (prevTok && nextTok) contextForms.push({ text: `${prevTok} ${cand} ${nextTok}`, base: cand });
+      });
+    }
+
+    const pNorm = normalizeStr(primary);
+    const pPlain = stripAccents(primary);
+    const pNoArt = stripAccents(stripLeadingArticle(primary));
+
+    // 1. Exact primary match
+    if (uNorm === pNorm) return { ok: true, kind: 'exact', matched: primary };
+
+    // 2. Exact context form match for primary (full sentence or blank+neighbor overlap)
+    for (const cf of contextForms) {
+      if (stripAccents(cf.base) === pPlain && normalizeStr(cf.text) === uNorm) {
+        return { ok: true, kind: 'exact', matched: primary };
+      }
+    }
+
+    // 3. Primary accent/apostrophe-relaxed match
+    if (uPlain === pPlain) return { ok: true, kind: 'accent', matched: primary };
+
+    // 4. Primary article-optional match ("pane" for "Il pane" or "il pane" for "pane")
+    if (pNoArt && uNoArt && (uNoArt === pNoArt || uPlain === pNoArt || uNoArt === pPlain)) {
+      const primaryHasArt = stripLeadingArticle(primary).toLowerCase() !== primary.toLowerCase();
+      return { ok: true, kind: primaryHasArt ? 'article' : 'exact', matched: primary };
+    }
+
+    // 5. Synonym / slash-variant / cross-vocab synonym match
+    for (const alt of altList) {
+      const aNorm = normalizeStr(alt);
+      const aPlain = stripAccents(alt);
+      const aNoArt = stripAccents(stripLeadingArticle(alt));
+      if (aPlain === pPlain) continue;
+
+      if (uNorm === aNorm || uPlain === aPlain) {
+        return { ok: true, kind: 'synonym', matched: alt };
+      }
+      if (aNoArt && uNoArt && (uNoArt === aNoArt || uPlain === aNoArt || uNoArt === aPlain)) {
+        return { ok: true, kind: 'synonym', matched: alt };
+      }
+    }
+
+    // 6. Accent-free context forms (full sentence or neighbor overlap)
+    for (const cf of contextForms) {
+      if (stripAccents(cf.text) === uPlain) {
+        const isPrimary = stripAccents(cf.base) === pPlain;
+        return { ok: true, kind: isPrimary ? 'exact' : 'synonym', matched: cf.base };
+      }
+    }
+
+    // 7. Gender/number agreement variants for adjectives/participles
+    if (opts.allowGender !== false && uNoArt.length >= 4) {
+      for (const base of [primary, ...altList]) {
+        const stripped = stripLeadingArticle(base);
+        for (const gv of genderVariants(stripped)) {
+          if (stripAccents(gv) === uNoArt) {
+            return { ok: true, kind: 'synonym', matched: base };
+          }
+        }
+      }
+    }
+
+    // 8. Damerau-Levenshtein typo tolerance (1 typo for >=4 chars, 2 typos for >=10 chars)
+    const maxDist = (len) => (len >= 10 ? 2 : (len >= 4 ? 1 : 0));
+
+    if (maxDist(pPlain.length) > 0 && damerauLevenshtein(pPlain, uPlain) <= maxDist(pPlain.length)) {
+      return { ok: true, kind: 'typo', matched: primary };
+    }
+    if (pNoArt && uNoArt && maxDist(pNoArt.length) > 0 && damerauLevenshtein(pNoArt, uNoArt) <= maxDist(pNoArt.length)) {
+      return { ok: true, kind: 'typo', matched: primary };
+    }
+    for (const alt of altList) {
+      const aPlain = stripAccents(alt);
+      const tol = maxDist(aPlain.length);
+      if (tol > 0 && damerauLevenshtein(aPlain, uPlain) <= tol) {
+        return { ok: true, kind: 'typo_syn', matched: alt };
+      }
+    }
+
+    return { ok: false, kind: 'wrong', matched: primary };
+  }
+
+  return { damerauLevenshtein, stripLeadingArticle, evaluateAnswer };
+})();
+
+function levenshtein(a, b) {
+  return ProntoMatcher.damerauLevenshtein(a, b);
 }
 
 function accentBarHtml(inputId) {
@@ -134,27 +334,42 @@ function closeModal(id) {
   document.getElementById(id).classList.remove('open');
 }
 
-// --- Persistence ---
+// --- Persistence (merges curated synonyms cleanly into existing saved vocab!) ---
 async function initState() {
   const saved = await ProntoDB.load();
+  const defaultMap = new Map(DEFAULT_VOCAB.map(w => [w.id, w]));
+
   if (saved) {
     if (Array.isArray(saved.vocab) && saved.vocab.length > 0) {
-      const map = new Map(saved.vocab.map(w => [w.id, w]));
-      vocab = saved.vocab.slice();
-      DEFAULT_VOCAB.forEach(w => { if (!map.has(w.id)) vocab.push(w); });
+      const savedMap = new Map(saved.vocab.map(w => [w.id, w]));
+      vocab = saved.vocab.map(w => {
+        const def = defaultMap.get(w.id);
+        if (def && Array.isArray(def.alt)) {
+          const mergedAlt = Array.from(new Set([...(Array.isArray(w.alt) ? w.alt : []), ...def.alt]));
+          return Object.assign({}, w, { alt: mergedAlt });
+        }
+        return w;
+      });
+      DEFAULT_VOCAB.forEach(w => { if (!savedMap.has(w.id)) vocab.push(w); });
     } else {
       vocab = DEFAULT_VOCAB.slice();
     }
+
     if (saved.srs && typeof saved.srs === 'object') srs = saved.srs;
     if (Array.isArray(saved.journal)) journal = saved.journal;
     if (Array.isArray(saved.customTexts)) customTexts = saved.customTexts;
     if (saved.meta && typeof saved.meta === 'object') {
       meta.streak = saved.meta.streak || 0;
+      meta.bestStreak = Math.max(saved.meta.bestStreak || 0, meta.streak);
+      meta.streakFreezes = typeof saved.meta.streakFreezes === 'number' ? saved.meta.streakFreezes : 1;
+      meta.frozenDates = Array.isArray(saved.meta.frozenDates) ? saved.meta.frozenDates : [];
       meta.lastStudyDate = saved.meta.lastStudyDate || null;
+      meta.streakIgnitedDate = saved.meta.streakIgnitedDate || null;
       meta.goalCelebratedDate = saved.meta.goalCelebratedDate || null;
       meta.dailySeconds = saved.meta.dailySeconds || {};
       meta.completedStories = Array.isArray(saved.meta.completedStories) ? saved.meta.completedStories : [];
       meta.masteredPatterns = Array.isArray(saved.meta.masteredPatterns) ? saved.meta.masteredPatterns : [];
+      meta.patternAlts = saved.meta.patternAlts && typeof saved.meta.patternAlts === 'object' ? saved.meta.patternAlts : {};
       meta.shadowedIds = Array.isArray(saved.meta.shadowedIds) ? saved.meta.shadowedIds : [];
       meta.bookmarks = Array.isArray(saved.meta.bookmarks) ? saved.meta.bookmarks : [];
       meta.totalReps = saved.meta.totalReps || 0;
@@ -164,7 +379,7 @@ async function initState() {
     }
     if (saved.migrated) {
       saveState();
-      setTimeout(() => showToast('Progresul anterior a fost importat în Studio v7'), 500);
+      setTimeout(() => showToast('Progresul anterior a fost păstrat'), 500);
     }
   } else {
     vocab = DEFAULT_VOCAB.slice();
@@ -172,8 +387,22 @@ async function initState() {
 
   const today = todayKey();
   const yesterday = dateKeyOffset(1);
+  const twoDaysAgo = dateKeyOffset(2);
   if (meta.lastStudyDate && meta.lastStudyDate !== today && meta.lastStudyDate !== yesterday) {
-    meta.streak = 0;
+    if (meta.lastStudyDate === twoDaysAgo && meta.streak > 0 && meta.streakFreezes > 0) {
+      // Auto-consume 1 Streak Freeze to save yesterday!
+      meta.streakFreezes = Math.max(0, meta.streakFreezes - 1);
+      if (!meta.frozenDates.includes(yesterday)) meta.frozenDates.push(yesterday);
+      meta.lastStudyDate = yesterday;
+      saveState();
+      setTimeout(() => {
+        ProntoAudio.sfxFreeze();
+        ProntoFX.embers(28, null, null, true);
+        showToast(`Scutul de îngheț ❄️ ți-a salvat seria de ${meta.streak} zile!`);
+      }, 650);
+    } else {
+      meta.streak = 0;
+    }
   }
 }
 
@@ -181,33 +410,74 @@ function saveState() {
   ProntoDB.save({ vocab, srs, meta, settings, journal, customTexts });
 }
 
+function addUserSynonymToWord(wordId, synonymText) {
+  const clean = String(synonymText || '').trim();
+  if (!wordId || !clean) return;
+  const w = vocab.find(x => x.id === wordId);
+  if (!w) return;
+  if (!Array.isArray(w.alt)) w.alt = [];
+  if (!w.alt.some(a => stripAccents(a) === stripAccents(clean))) {
+    w.alt.push(clean);
+    saveState();
+  }
+}
+
+function addUserPatternAlt(patternId, altText) {
+  const clean = String(altText || '').trim();
+  if (!patternId || !clean) return;
+  if (!meta.patternAlts) meta.patternAlts = {};
+  if (!Array.isArray(meta.patternAlts[patternId])) meta.patternAlts[patternId] = [];
+  if (!meta.patternAlts[patternId].some(a => stripAccents(a) === stripAccents(clean))) {
+    meta.patternAlts[patternId].push(clean);
+    saveState();
+  }
+}
+
 function recordStudyTime(seconds, reps = 1) {
   const today = todayKey();
   const yesterday = dateKeyOffset(1);
+  let justIgnited = false;
+  let earnedFreeze = false;
+
   if (meta.lastStudyDate !== today) {
     if (meta.lastStudyDate === yesterday) meta.streak = (meta.streak || 0) + 1;
     else meta.streak = 1;
     meta.lastStudyDate = today;
+    if (meta.streak > (meta.bestStreak || 0)) meta.bestStreak = meta.streak;
+    if (meta.streak > 0 && meta.streak % 7 === 0 && (meta.streakFreezes || 0) < 3) {
+      meta.streakFreezes = (meta.streakFreezes || 0) + 1;
+      earnedFreeze = true;
+    }
+    if (meta.streakIgnitedDate !== today) {
+      meta.streakIgnitedDate = today;
+      justIgnited = true;
+    }
   }
+
   const prev = meta.dailySeconds[today] || 0;
   const next = prev + Math.max(5, Math.round(seconds));
   meta.dailySeconds[today] = next;
   meta.totalReps = (meta.totalReps || 0) + reps;
 
   const goalSec = (settings.dailyGoalMins || 15) * 60;
-  if (prev < goalSec && next >= goalSec && meta.goalCelebratedDate !== today) {
-    meta.goalCelebratedDate = today;
+  const hitGoalNow = prev < goalSec && next >= goalSec && meta.goalCelebratedDate !== today;
+  if (hitGoalNow) meta.goalCelebratedDate = today;
+
+  saveState();
+  updateHeaderBadges();
+
+  if (justIgnited) {
+    setTimeout(() => showStreakIgnitionModal(meta.streak, earnedFreeze), 320);
+  } else if (hitGoalNow) {
     setTimeout(() => {
       ProntoFX.celebrate(70);
       ProntoAudio.sfxVictory();
       showToast('Obiectivul zilnic completat!');
     }, 300);
   }
-  saveState();
-  updateHeaderBadges();
 }
 
-// --- Bookmarks & SRS Math (FSRS-Inspired Stability) ---
+// --- Bookmarks & SRS Math ---
 function isBookmarked(id) { return meta.bookmarks.includes(id); }
 
 function toggleBookmark(id) {
@@ -276,11 +546,169 @@ function getCefrStats() {
   return { current, levels: result };
 }
 
+// =========================================================
+// STREAK FLAME SYSTEM (FOCULEȚE + TIERS + FREEZES + MODALS)
+// =========================================================
+function getStreakTier(streak) {
+  if (!streak || streak <= 0) return { cls: 'tier-cold',   name: 'Foc stins',        next: 1,  nextName: 'Scânteie' };
+  if (streak < 3)             return { cls: 'tier-spark',  name: 'Scânteie',         next: 3,  nextName: 'Flacără Vie' };
+  if (streak < 7)             return { cls: 'tier-flame',  name: 'Flacără Vie',      next: 7,  nextName: 'Flacără Albastră' };
+  if (streak < 14)            return { cls: 'tier-blue',   name: 'Flacără Albastră', next: 14, nextName: 'Plasmă' };
+  if (streak < 30)            return { cls: 'tier-plasma', name: 'Plasmă',           next: 30, nextName: 'Flacără Solară' };
+  return                             { cls: 'tier-solar',  name: 'Flacără Solară',   next: null, nextName: 'Maestru' };
+}
+
+function isStreakLitToday() {
+  return meta.lastStudyDate === todayKey() && (meta.streak || 0) > 0;
+}
+
+function getTimeLeftToday() {
+  const now = new Date();
+  const rem = Math.max(1, (24 * 60) - (now.getHours() * 60 + now.getMinutes()));
+  return { hours: Math.floor(rem / 60), mins: rem % 60, hourNow: now.getHours() };
+}
+
+function renderFlameSvg(size = 'sm', lit = true, tierCls = 'tier-flame') {
+  const wrapCls = `${tierCls} ${lit ? 'is-lit' : ''}`;
+  return `
+    <span class="${wrapCls}" style="display:inline-flex;align-items:center;justify-content:center;">
+      <svg class="flame-svg flame-${size}" viewBox="0 0 32 32" aria-hidden="true">
+        <circle class="flame-spark flame-spark-1" cx="10" cy="6" r="1.4"/>
+        <circle class="flame-spark flame-spark-2" cx="22" cy="8" r="1.1"/>
+        <path class="flame-outer" d="M16.4 2.5c.6 5.1-3.4 7.7-4.8 11.4-.9 2.3-.5 4.4.6 5.8-.9-.8-1.5-2.1-1.6-3.7-2.4 2.1-3.6 4.9-3.6 7.4 0 4.6 3.9 7.6 9 7.6s9-3.1 9-8.1c0-5.4-3.7-9.6-4.7-13.2-.6 2.1-1.9 3.6-3.2 4.3 1.3-3.1 1.3-7.6-.7-11.5z"/>
+        <path class="flame-mid" d="M16.2 10.8c.4 3.4-2.1 5.1-2.9 7.6-.6 1.6-.2 3.1.5 4-.7-.5-1.1-1.4-1.2-2.4-1.5 1.4-2.2 3.2-2.2 4.9 0 3.1 2.4 5.1 5.6 5.1s5.6-2.1 5.6-5.4c0-3.5-2.3-6.2-3-8.6-.4 1.3-1.2 2.3-2 2.7.8-2 .8-5-.4-7.9z"/>
+        <path class="flame-core" d="M16 19.2c-1.8 1.6-2.8 3.4-2.8 5.2 0 1.9 1.3 3.2 2.8 3.2s2.8-1.3 2.8-3.2c0-1.8-1-3.6-2.8-5.2z"/>
+      </svg>
+    </span>
+  `;
+}
+
+function renderStreakWeekStrip(containerId) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const labels = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  const now = new Date();
+  const jsDay = now.getDay();
+  const monOffset = jsDay === 0 ? 6 : jsDay - 1;
+  const tier = getStreakTier(Math.max(1, meta.streak || 0));
+  el.innerHTML = '';
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date();
+    d.setDate(now.getDate() - monOffset + i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const isToday = key === todayKey();
+    const isLit = (meta.dailySeconds[key] || 0) >= 10 || (isToday && isStreakLitToday());
+    const isFrozen = !isLit && (meta.frozenDates || []).includes(key);
+
+    const cell = document.createElement('div');
+    cell.className = 'sw-day' + (isToday ? ' today' : '') + (isLit ? ' lit' : '') + (isFrozen ? ' frozen' : '');
+
+    let iconHtml = '<span class="sw-empty-dot"></span>';
+    if (isLit) {
+      iconHtml = renderFlameSvg('sm', true, tier.cls);
+    } else if (isFrozen) {
+      iconHtml = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07"/></svg>';
+    }
+
+    cell.innerHTML = `<span class="sw-icon">${iconHtml}</span><span>${labels[i]}</span>`;
+    el.appendChild(cell);
+  }
+}
+
+function openStreakModal() {
+  ProntoAudio.sfxTap();
+  const lit = isStreakLitToday();
+  const streak = meta.streak || 0;
+  const tier = getStreakTier(streak);
+  const tLeft = getTimeLeftToday();
+  const milestones = [
+    { d: 3,   lbl: 'Flacără' },
+    { d: 7,   lbl: '1 Săpt.' },
+    { d: 14,  lbl: '2 Săpt.' },
+    { d: 30,  lbl: '1 Lună' },
+    { d: 60,  lbl: '2 Luni' },
+    { d: 100, lbl: '100 Zile' }
+  ];
+
+  const body = document.getElementById('streakModalBody');
+  body.innerHTML = `
+    <div style="text-align:center;margin-bottom:16px;">
+      <div style="margin-bottom:6px;">${renderFlameSvg('lg', lit || streak > 0, tier.cls)}</div>
+      <div class="num" style="font-size:38px;font-weight:800;letter-spacing:-1.2px;line-height:1;">${streak} ${streak === 1 ? 'zi' : 'zile'}</div>
+      <div style="margin-top:6px;display:inline-flex;gap:6px;align-items:center;">
+        <span class="tag-badge ${lit ? 'green' : 'warn'}">${tier.name}</span>
+        ${tier.next ? `<span class="tag-badge">Următorul nivel: ${tier.next}z</span>` : '<span class="tag-badge green">Nivel maxim</span>'}
+      </div>
+      <p style="font-size:13px;color:var(--text-secondary);margin:10px 0 0;">
+        ${lit
+          ? 'Focul tău este aprins și în siguranță astăzi ✓'
+          : (streak > 0 ? `Fă o sesiune scurtă în următoarele ${tLeft.hours}h ${tLeft.mins}m pentru a menține seria.` : 'Completează un singur card sau frază azi ca să aprinzi primul foc.')}
+      </p>
+    </div>
+
+    <div class="streak-week" id="modalStreakWeek" style="cursor:default;"></div>
+
+    <div class="telemetry-bar num" style="margin-bottom:14px;">
+      <div class="tele-cell"><div class="tele-label">Record</div><div class="tele-val">${meta.bestStreak || 0}z</div></div>
+      <div class="tele-cell"><div class="tele-label">Scuturi ❄️</div><div class="tele-val" style="color:var(--info);">${meta.streakFreezes || 0} / 3</div></div>
+      <div class="tele-cell"><div class="tele-label">Zile active</div><div class="tele-val">${Object.keys(meta.dailySeconds || {}).filter(k => meta.dailySeconds[k] > 0).length}</div></div>
+    </div>
+
+    <div style="font-size:12px;color:var(--text-secondary);background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:14px;">
+      <strong>Scut de îngheț (❄️):</strong> Dacă sari o singură zi, un scut se activează automat și îți protejează focul. Câștigi +1 scut la fiecare 7 zile la rând.
+    </div>
+
+    <div class="section-caption" style="margin:0 0 6px;"><span>Borne de consecvență</span></div>
+    <div class="milestone-grid num">
+      ${milestones.map(m => {
+        const ok = (meta.bestStreak || 0) >= m.d;
+        return `<div class="ms-pill ${ok ? 'unlocked' : ''}"><div class="ms-num">${ok ? '🔥 ' : ''}${m.d}z</div><div class="ms-lbl">${m.lbl}</div></div>`;
+      }).join('')}
+    </div>
+
+    <button class="btn-secondary" onclick="syncStreakToWidget()">Actualizează Widget-ul Streak pe iPhone</button>
+  `;
+
+  renderStreakWeekStrip('modalStreakWeek');
+  document.getElementById('streakModal').classList.add('open');
+  if (lit) ProntoFX.embers(22, window.innerWidth * 0.5, window.innerHeight * 0.42, tier.cls === 'tier-blue');
+}
+
+function showStreakIgnitionModal(newStreak, earnedFreeze) {
+  const tier = getStreakTier(newStreak);
+  document.getElementById('igniteFlameWrap').innerHTML = renderFlameSvg('lg', true, tier.cls);
+  document.getElementById('igniteNum').textContent = `${newStreak}`;
+  document.getElementById('igniteTitle').textContent = newStreak === 1 ? 'Primul foc aprins!' : `${newStreak} zile la rând!`;
+  document.getElementById('igniteSub').textContent = earnedFreeze
+    ? `Nivel: ${tier.name} • Ai câștigat și +1 Scut de îngheț ❄️!`
+    : `Nivel: ${tier.name} • Focul tău este în siguranță pentru azi.`;
+
+  document.getElementById('igniteModal').classList.add('open');
+  ProntoAudio.sfxIgnite();
+  ProntoFX.embers(56, window.innerWidth * 0.5, window.innerHeight * 0.45, tier.cls === 'tier-blue');
+  if (newStreak % 7 === 0 || newStreak === 3 || newStreak === 30) {
+    setTimeout(() => ProntoFX.celebrate(60), 260);
+  }
+}
+
 // --- Header & Settings ---
 function updateHeaderBadges() {
   const cefr = getCefrStats();
   document.getElementById('hdrCefr').textContent = cefr.current;
-  document.getElementById('hdrStreak').textContent = `${meta.streak || 0}z`;
+
+  const streak = meta.streak || 0;
+  const lit = isStreakLitToday();
+  const tier = getStreakTier(streak);
+  const { hourNow } = getTimeLeftToday();
+  const atRisk = streak > 0 && !lit && hourNow >= 18;
+
+  document.body.classList.toggle('streak-at-risk', atRisk);
+
+  const chip = document.getElementById('hdrFlameBtn');
+  chip.className = `flame-chip num ${tier.cls}${lit ? ' lit-today' : ''}${atRisk ? ' at-risk' : ''}`;
+  document.getElementById('hdrFlameSvg').innerHTML = renderFlameSvg('sm', lit, lit ? tier.cls : (streak > 0 ? 'tier-spark' : 'tier-cold'));
+  document.getElementById('hdrStreak').textContent = String(streak);
 }
 
 function populateVoiceSelector() {
@@ -351,10 +779,27 @@ function renderToday() {
   const minsToday = Math.floor(secToday / 60);
   const goalMins = settings.dailyGoalMins || 15;
   const ratio = Math.min(1, secToday / (goalMins * 60));
-  const circ = 2 * Math.PI * 31; // 194.78
+  const circ = 2 * Math.PI * 31;
   document.getElementById('dailyRingCircle').style.strokeDashoffset = (circ * (1 - ratio)).toFixed(1);
+  document.getElementById('dailyRingWrap').classList.toggle('goal-met', ratio >= 1);
   document.getElementById('dailyRingVal').textContent = String(minsToday);
   document.getElementById('dailyRingUnit').textContent = `/ ${goalMins}m`;
+
+  // Weekly flame strip & evening streak-risk countdown
+  renderStreakWeekStrip('todayStreakWeek');
+  const riskBar = document.getElementById('todayRiskBar');
+  const tLeft = getTimeLeftToday();
+  const litToday = isStreakLitToday();
+  if ((meta.streak || 0) > 0 && !litToday && tLeft.hourNow >= 18) {
+    riskBar.classList.remove('hidden');
+    riskBar.classList.toggle('urgent', tLeft.hourNow >= 21);
+    document.getElementById('todayRiskText').textContent = tLeft.hourNow >= 21
+      ? `Salvează seria de ${meta.streak} zile înainte de 00:00!`
+      : `Focul de ${meta.streak} zile scade — fă 5 min azi`;
+    document.getElementById('todayRiskTimer').textContent = `${tLeft.hours}h ${tLeft.mins}m`;
+  } else {
+    riskBar.classList.add('hidden');
+  }
 
   const now = Date.now();
   let due = 0, fresh = 0, mature = 0, totalStarted = 0, lapsesSum = 0;
@@ -377,8 +822,8 @@ function renderToday() {
   document.getElementById('todayEyebrow').textContent = due > 0 ? `${due} CARDURI SCADENTE ACUM` : 'SESIUNE DE MEMORIE ACTIVĂ';
   document.getElementById('todayTitle').textContent = due > 0 ? 'Rechemare în context' : 'Învață cuvinte noi în context';
   document.getElementById('todaySub').textContent = due > 0
-    ? 'Completează propoziții reale din memorie, fără ghicit din 4 variante'
-    : `${Math.min(10, fresh)} cuvinte noi cu propoziții și audio pregătite`;
+    ? 'Acceptă sinonime naturale, articole opționale și mici greșeli de tastare'
+    : `${Math.min(10, fresh)} cuvinte noi cu propoziții, sinonime și audio`;
 
   document.getElementById('homeShadowSub').textContent = `${meta.shadowedIds.length}/${SHADOWING_DATA.length} fraze exersate • Microfon + comparație`;
   document.getElementById('homePatSub').textContent = `${meta.masteredPatterns.length}/${PATTERNS_DATA.length} structuri active • Gândește în italiană`;
@@ -387,7 +832,6 @@ function renderToday() {
     ? `✓ Ai scris deja azi • ${journal.length} intrări în arhivă`
     : `${journal.length} intrări salvate • Scrie 3 propoziții azi`;
 
-  // Word of the Day
   const dayIdx = Math.floor(Date.now() / DAY_MS) % vocab.length;
   currentWotd = vocab[dayIdx] || vocab[0];
   if (currentWotd) {
@@ -453,7 +897,10 @@ function renderVocabList() {
     if (vocabFilter === 'Noi' && m !== 'new') return false;
     if (vocabFilter === 'Stăpânite' && m !== 'mastered') return false;
     if (!['Toate', 'Salvate', 'Slăbiciuni', 'Noi', 'Stăpânite'].includes(vocabFilter) && (w.cat || 'Personal') !== vocabFilter) return false;
-    if (q) return normalizeStr(`${w.it} ${w.ro} ${w.cat || ''} ${w.exIt || ''}`).includes(q);
+    if (q) {
+      const alts = Array.isArray(w.alt) ? w.alt.join(' ') : '';
+      return normalizeStr(`${w.it} ${w.ro} ${alts} ${w.cat || ''} ${w.exIt || ''}`).includes(q);
+    }
     return true;
   });
 
@@ -467,6 +914,7 @@ function renderVocabList() {
     const isLeech = (st?.lapses || 0) >= 2;
     const dot = isLeech ? 'dot-leech' : (m === 'mastered' ? 'dot-mastered' : (m === 'learning' ? 'dot-learning' : 'dot-new'));
     const intTag = st && st.interval >= 1 ? ` • ${st.interval}z` : '';
+    const altPreview = Array.isArray(w.alt) && w.alt.length ? ` • ≈ ${w.alt.slice(0, 2).join(', ')}` : '';
     const row = document.createElement('div');
     row.className = 'vocab-row';
     row.innerHTML = `
@@ -475,7 +923,7 @@ function renderVocabList() {
           <span class="dot ${dot}"></span><span>${escapeHtml(w.it)}</span>
         </div>
         <div style="font-size:13px;color:var(--text-secondary);margin-top:2px;">${escapeHtml(w.ro)}</div>
-        <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${escapeHtml(w.cat || 'Personal')}${w.pron ? ` • /${escapeHtml(w.pron)}/` : ''}${intTag}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${escapeHtml(w.cat || 'Personal')}${escapeHtml(altPreview)}${intTag}</div>
       </div>
       <div style="display:flex;gap:6px;">
         <button class="icon-circle ${isBookmarked(w.id) ? 'bookmarked' : ''}" style="width:34px;height:34px;" data-bm aria-label="Salvează"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
@@ -505,6 +953,7 @@ function openWordModal(wordId = null) {
   document.getElementById('formCat').value = ex ? (ex.cat || 'Personal') : 'Personal';
   document.getElementById('formExIt').value = ex ? (ex.exIt || '') : '';
   document.getElementById('formExRo').value = ex ? (ex.exRo || '') : '';
+  document.getElementById('formAlt').value = ex && Array.isArray(ex.alt) ? ex.alt.join(', ') : '';
   document.getElementById('deleteWordBtn').classList.toggle('hidden', !ex);
   document.getElementById('wordModal').classList.add('open');
 }
@@ -517,14 +966,16 @@ function saveWordForm() {
   const cat = document.getElementById('formCat').value;
   const exIt = document.getElementById('formExIt').value.trim();
   const exRo = document.getElementById('formExRo').value.trim();
+  const altRaw = document.getElementById('formAlt').value.trim();
+  const alt = altRaw ? altRaw.split(/[,;]/).map(s => s.trim()).filter(Boolean) : [];
   if (!it || !ro) { showToast('Completează italiană și română'); return; }
 
   if (id) {
     const idx = vocab.findIndex(w => w.id === id);
-    if (idx !== -1) vocab[idx] = { ...vocab[idx], it, ro, pron, cat, exIt, exRo };
+    if (idx !== -1) vocab[idx] = { ...vocab[idx], it, ro, pron, cat, exIt, exRo, alt };
     showToast('Cuvânt actualizat');
   } else {
-    vocab.unshift({ id: 'u_' + Date.now(), it, ro, pron, cat, exIt, exRo, level: 'Personal' });
+    vocab.unshift({ id: 'u_' + Date.now(), it, ro, pron, cat, exIt, exRo, alt, level: 'Personal' });
     showToast('Cuvânt adăugat');
   }
   ProntoAudio.sfxCorrect();
@@ -564,8 +1015,26 @@ function processBulkImport() {
   ProntoAudio.sfxCorrect(); showToast(`${added} cuvinte importate`);
 }
 
-// --- 16-Verb Explorer + Active Typing Conjugation Test ---
+// --- 16-Verb Explorer + Accessible Conjugation Drill (Accepts Pronouns + Gender Agreement + Typos) ---
 let verbDrillActive = false;
+
+function buildVerbAcceptedForms(pron, answer) {
+  const forms = [answer];
+  const pronOpts = pron.split('/').map(p => p.trim());
+  // Add feminine agreement for essere past participles (andato->andata, andati->andate, etc.)
+  const baseForms = [answer];
+  if (/\b(stato|andato|venuto|uscito)\b/.test(answer)) {
+    baseForms.push(answer.replace(/\b(stat|andat|venut|uscit)o\b/, '$1a'));
+  }
+  if (/\b(stati|andati|venuti|usciti)\b/.test(answer)) {
+    baseForms.push(answer.replace(/\b(stat|andat|venut|uscit)i\b/, '$1e'));
+  }
+  baseForms.forEach(bf => {
+    forms.push(bf);
+    pronOpts.forEach(p => forms.push(`${p} ${bf}`));
+  });
+  return Array.from(new Set(forms));
+}
 
 function renderVerbExplorer() {
   const el = document.getElementById('verbExplorerBody');
@@ -576,6 +1045,7 @@ function renderVerbExplorer() {
     const pIdx = Math.floor(Math.random() * 6);
     const pron = VERB_DOJO_PRONOUNS[pIdx];
     const answer = v.tenses[selectedVerbTense][pIdx];
+    const acceptedForms = buildVerbAcceptedForms(pron, answer);
     let checked = false;
 
     el.innerHTML = `
@@ -586,7 +1056,7 @@ function renderVerbExplorer() {
         </div>
         <div class="serif" style="font-size:26px;font-weight:700;text-align:center;margin:8px 0 4px;">${escapeHtml(v.inf)}</div>
         <div style="font-size:14px;color:var(--text-secondary);text-align:center;margin-bottom:16px;">${escapeHtml(v.ro)} • pentru <strong style="color:var(--accent-bright);">${pron}</strong></div>
-        <input id="vDrillInp" class="type-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="${pron} ...">
+        <input id="vDrillInp" class="type-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="${pron} ... (cu sau fără pronume)">
         ${accentBarHtml('vDrillInp')}
         <button class="btn-primary" id="vDrillCheck">Verifică</button>
         <div class="feedback-strip" id="vDrillFb"></div>
@@ -601,19 +1071,22 @@ function renderVerbExplorer() {
       if (!val) return;
       checked = true; inp.disabled = true;
       document.getElementById('vDrillCheck').classList.add('hidden');
-      const okExact = normalizeStr(val) === normalizeStr(answer);
-      const okLoose = stripAccents(val) === stripAccents(answer);
+
+      const res = ProntoMatcher.evaluateAnswer(val, { primary: answer, alts: acceptedForms, allowGender: false });
       const fb = document.getElementById('vDrillFb');
       const sp = `${pron.split('/')[0].trim()} ${answer}`;
-      if (okExact) {
+      if (res.ok) {
         ProntoAudio.sfxCorrect(); recordStudyTime(15, 1);
-        fb.className = 'feedback-strip ok';
-        fb.innerHTML = `<strong>Corect:</strong> ${escapeHtml(sp)}<br><span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(v.note)}</span>`;
-        ProntoAudio.speakIt(sp);
-      } else if (okLoose) {
-        ProntoAudio.sfxCorrect(); recordStudyTime(15, 1);
-        fb.className = 'feedback-strip warn';
-        fb.innerHTML = `<strong>Aproape perfect (accente):</strong> ${escapeHtml(sp)}`;
+        if (res.kind === 'exact' || res.kind === 'synonym') {
+          fb.className = 'feedback-strip ok';
+          fb.innerHTML = `<strong>Corect!</strong> ${escapeHtml(sp)}<br><span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(v.note)}</span>`;
+        } else if (res.kind === 'accent') {
+          fb.className = 'feedback-strip warn';
+          fb.innerHTML = `<strong>Corect (atenție la accente):</strong> ${escapeHtml(sp)}`;
+        } else {
+          fb.className = 'feedback-strip warn';
+          fb.innerHTML = `<strong>Acceptat (mic typo):</strong> ${buildTypoDiffHtml(res.matched, val)}`;
+        }
         ProntoAudio.speakIt(sp);
       } else {
         ProntoAudio.sfxWrong();
@@ -710,7 +1183,6 @@ function renderGrammar(section, clickedBtn = null) {
 function renderSystem() {
   applySettingsUI();
 
-  // CEFR Readiness
   const cefr = getCefrStats();
   document.getElementById('cefrCurrentBadge').textContent = `Nivel ${cefr.current}`;
   document.getElementById('cefrBars').innerHTML = ['A1', 'A2', 'B1'].map(lv => {
@@ -723,7 +1195,6 @@ function renderSystem() {
     `;
   }).join('');
 
-  // 7-Day SRS Review Forecast
   const now = Date.now();
   const buckets = [0, 0, 0, 0, 0, 0, 0];
   Object.values(srs).forEach(st => {
@@ -741,7 +1212,6 @@ function renderSystem() {
     return `<div class="f-col"><span class="f-val">${cnt}</span><div class="f-bar" style="height:${pct}%;"></div><span class="f-lbl">${labels[i]}</span></div>`;
   }).join('');
 
-  // 91-Day Consistency Heatmap
   const hm = document.getElementById('heatmapGrid');
   hm.innerHTML = '';
   let activeDays = 0;
@@ -763,7 +1233,6 @@ function renderSystem() {
   document.getElementById('hmActiveDays').textContent = `${activeDays} zile active`;
 }
 
-// --- Native iOS Calendar Recurring Reminder (.ics) ---
 function downloadIcsReminder() {
   const timeVal = document.getElementById('reminderTime').value || '19:30';
   const [hh, mm] = timeVal.split(':').map(x => String(x).padStart(2, '0'));
@@ -772,25 +1241,16 @@ function downloadIcsReminder() {
   const appUrl = window.location.href.split('#')[0];
 
   const ics = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Pronto Studio//Italiana//RO',
-    'BEGIN:VEVENT',
-    `UID:pronto-daily-${Date.now()}@pronto.local`,
-    `DTSTAMP:${ymd}T${hh}${mm}00`,
-    `DTSTART:${ymd}T${hh}${mm}00`,
-    'DURATION:PT15M',
-    'RRULE:FREQ=DAILY',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Pronto Studio//Italiana//RO',
+    'BEGIN:VEVENT', `UID:pronto-daily-${Date.now()}@pronto.local`,
+    `DTSTAMP:${ymd}T${hh}${mm}00`, `DTSTART:${ymd}T${hh}${mm}00`,
+    'DURATION:PT15M', 'RRULE:FREQ=DAILY',
     'SUMMARY:Pronto • 15 min Italiană',
     `DESCRIPTION:Recapitulare SRS + Shadowing + Jurnal. Deschide: ${appUrl}`,
     `URL:${appUrl}`,
-    'BEGIN:VALARM',
-    'TRIGGER:PT0M',
-    'ACTION:DISPLAY',
+    'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY',
     'DESCRIPTION:Timpul pentru 15 minute de italiană în Pronto!',
-    'END:VALARM',
-    'END:VEVENT',
-    'END:VCALENDAR'
+    'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'
   ].join('\r\n');
 
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
@@ -802,7 +1262,6 @@ function downloadIcsReminder() {
   showToast('Deschide fișierul .ics în Calendar pentru notificări zilnice');
 }
 
-// --- iOS Scriptable Widget Generator (Auto-uses current GitHub Pages URL!) ---
 function buildWidgetScriptString() {
   const base = window.location.origin + window.location.pathname.replace(/index\.html$/, '');
   const cleanBase = base.endsWith('/') ? base : base + '/';
@@ -889,6 +1348,179 @@ function downloadWidgetFile() {
   showToast('pronto-widget.js descărcat pentru Scriptable');
 }
 
+// --- Widget 2: Dynamic Streak & Reminder Scriptable Widget ---
+function buildStreakWidgetScriptString() {
+  const base = window.location.origin + window.location.pathname.replace(/index\.html$/, '');
+  const cleanBase = base.endsWith('/') ? base : base + '/';
+  const s = meta.streak || 0;
+  const b = meta.bestStreak || 0;
+  const d = meta.lastStudyDate || '';
+  const f = meta.streakFreezes || 0;
+
+  return `// Pronto Studio — Widget Dinamic Streak & Memento (Scriptable iOS)
+// Redenumește scriptul EXACT: ProntoStreak
+const URL_BAZA = "${cleanBase}";
+
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function dateOffset(daysAgo) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+const fm = FileManager.local();
+const statePath = fm.joinPath(fm.documentsDirectory(), "pronto_streak_state.json");
+let state = { streak: ${s}, best: ${b}, date: "${d}", freezes: ${f} };
+try { if (fm.fileExists(statePath)) state = JSON.parse(fm.readString(statePath)); } catch (e) {}
+
+const qp = args.queryParameters || {};
+if (qp.streak !== undefined) {
+  state = {
+    streak: Math.max(0, parseInt(qp.streak, 10) || 0),
+    best: Math.max(0, parseInt(qp.best, 10) || 0),
+    date: qp.date || "",
+    freezes: Math.max(0, parseInt(qp.freezes, 10) || 0),
+    syncedAt: Date.now()
+  };
+  try { fm.writeString(statePath, JSON.stringify(state)); } catch (e) {}
+  if (!config.runsInWidget) {
+    const a = new Alert();
+    a.title = "Pronto Streak Sincronizat";
+    a.message = "Seria de " + state.streak + " zile a fost actualizată pe widget!";
+    a.addAction("Înapoi la Pronto");
+    a.addCancelAction("OK");
+    if ((await a.presentAlert()) === 0) Safari.open(URL_BAZA);
+    Script.complete();
+    return;
+  }
+}
+
+const today = todayKey();
+const yesterday = dateOffset(1);
+const now = new Date();
+const hour = now.getHours();
+const rem = Math.max(1, (24 * 60) - (hour * 60 + now.getMinutes()));
+const hLeft = Math.floor(rem / 60), mLeft = rem % 60;
+
+const doneToday = state.date === today;
+let eff = state.streak || 0;
+if (state.date && state.date !== today && state.date !== yesterday && eff > 0) eff = 0;
+
+let colors, accentHex, badgeText, headline, subline, flameEmoji;
+const quotes = ["Avanti così!", "Ottimo lavoro!", "La costanza vince!", "Bravissimo!", "Un passo al giorno!"];
+const quote = quotes[now.getDate() % quotes.length];
+
+if (doneToday && eff > 0) {
+  colors = [new Color("#064e3b"), new Color("#071318")];
+  accentHex = "#34d399"; flameEmoji = "🔥";
+  badgeText = "FOC APRINS AZI ✓";
+  headline = eff + (eff === 1 ? " zi" : " zile") + " la rând";
+  subline = quote + " Record: " + Math.max(state.best || 0, eff) + "z";
+} else if (eff === 0) {
+  colors = [new Color("#1e293b"), new Color("#090d16")];
+  accentHex = "#38bdf8"; flameEmoji = "✨";
+  badgeText = "PRONTO • SERIE NOUĂ";
+  headline = "Aprinde primul foc";
+  subline = "5–15 min de italiană azi";
+} else if (hour >= 21) {
+  colors = [new Color("#7f1d1d"), new Color("#1c070a")];
+  accentHex = "#fb7185"; flameEmoji = "🚨";
+  badgeText = "ULTIMELE " + hLeft + "h " + mLeft + "m!";
+  headline = "Salvează " + eff + (eff === 1 ? " zi" : " zile") + "!";
+  subline = "Focul se stinge la 00:00 — intră 5 min";
+} else if (hour >= 18) {
+  colors = [new Color("#7c2d12"), new Color("#180b06")];
+  accentHex = "#fb923c"; flameEmoji = "🔥";
+  badgeText = "FOCUL SCADE • " + hLeft + "h " + mLeft + "m";
+  headline = "Menține " + eff + (eff === 1 ? " zi" : " zile");
+  subline = "Nu lăsa seria să se stingă diseară!";
+} else {
+  colors = [new Color("#1c1917"), new Color("#0b0c12")];
+  accentHex = "#fbbf24"; flameEmoji = "🔥";
+  badgeText = "PRONTO • STREAK";
+  headline = eff + (eff === 1 ? " zi" : " zile") + " active";
+  subline = "Fă sesiunea de azi să păstrezi focul";
+}
+
+const widget = new ListWidget();
+widget.url = URL_BAZA;
+widget.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000);
+const grad = new LinearGradient();
+grad.colors = colors; grad.locations = [0, 1];
+widget.backgroundGradient = grad;
+
+if (config.widgetFamily === "accessoryCircular") {
+  const s = widget.addText(flameEmoji + "\\n" + eff);
+  s.font = Font.boldSystemFont(15); s.centerAlignText();
+} else if (config.widgetFamily === "accessoryRectangular") {
+  widget.setPadding(4, 6, 4, 6);
+  const t1 = widget.addText(flameEmoji + " " + eff + "z • " + (doneToday ? "Complet azi ✓" : "Mai ai " + hLeft + "h " + mLeft + "m"));
+  t1.font = Font.boldSystemFont(13);
+  const t2 = widget.addText(doneToday ? quote : "Deschide Pronto pentru italiană");
+  t2.font = Font.regularSystemFont(11); t2.textOpacity = 0.8;
+} else {
+  widget.setPadding(16, 16, 16, 16);
+  const top = widget.addStack();
+  top.centerAlignContent();
+  const badge = top.addText(badgeText);
+  badge.font = Font.boldSystemFont(10); badge.textColor = new Color(accentHex);
+  top.addSpacer();
+  if ((state.freezes || 0) > 0) {
+    const fr = top.addText("❄️ " + state.freezes);
+    fr.font = Font.boldSystemFont(11); fr.textColor = new Color("#7dd3fc");
+  }
+  widget.addSpacer(8);
+  const mid = widget.addStack(); mid.centerAlignContent();
+  const ico = mid.addText(flameEmoji); ico.font = Font.systemFont(30);
+  mid.addSpacer(8);
+  const hs = mid.addStack(); hs.layoutVertically();
+  const ht = hs.addText(headline); ht.font = Font.boldSystemFont(20); ht.textColor = Color.white(); ht.minimumScaleFactor = 0.72;
+  const st = hs.addText(subline); st.font = Font.mediumSystemFont(12); st.textColor = new Color("#cbd5e1"); st.lineLimit = 2;
+  widget.addSpacer();
+  const ft = widget.addText(doneToday ? "Apasă pentru lectură sau shadowing →" : "Apasă acum pentru a aprinde focul →");
+  ft.font = Font.semiboldSystemFont(10); ft.textColor = new Color(accentHex);
+}
+
+if (config.runsInWidget) Script.setWidget(widget);
+else await widget.presentMedium();
+Script.complete();`;
+}
+
+async function copyStreakWidgetScript() {
+  const code = buildStreakWidgetScriptString();
+  try {
+    await navigator.clipboard.writeText(code);
+    ProntoAudio.sfxCorrect();
+    showToast('Cod ProntoStreak copiat! Creează scriptul „ProntoStreak” în Scriptable');
+  } catch (e) {
+    downloadStreakWidgetFile();
+  }
+}
+
+function downloadStreakWidgetFile() {
+  const blob = new Blob([buildStreakWidgetScriptString()], { type: 'text/javascript;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'pronto-streak-widget.js';
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  showToast('pronto-streak-widget.js descărcat pentru Scriptable');
+}
+
+function syncStreakToWidget() {
+  ProntoAudio.sfxTap();
+  const params = new URLSearchParams({
+    streak: String(meta.streak || 0),
+    best: String(meta.bestStreak || 0),
+    date: meta.lastStudyDate || '',
+    freezes: String(meta.streakFreezes || 0)
+  });
+  showToast('Deschid Scriptable pentru sincronizarea widget-ului...');
+  window.location.href = `scriptable:///run/ProntoStreak?${params.toString()}`;
+}
+
 function updateSettings() {
   settings.theme = document.getElementById('settingTheme').value;
   settings.dailyGoalMins = Number(document.getElementById('settingGoalMins').value) || 15;
@@ -900,7 +1532,7 @@ function updateSettings() {
 }
 
 function exportBackup() {
-  const payload = { app: 'Pronto Studio v7', version: 7, exportedAt: new Date().toISOString(), vocab, srs, meta, settings, journal, customTexts };
+  const payload = { app: 'Pronto Studio v7.2', version: 7.2, exportedAt: new Date().toISOString(), vocab, srs, meta, settings, journal, customTexts };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -945,7 +1577,7 @@ function resetAllProgress() {
   if (!confirm('Resetezi progresul SRS, jurnalul și statisticile? Cuvintele și textele personalizate rămân.')) return;
   srs = {};
   journal = [];
-  meta = { streak: 0, lastStudyDate: null, goalCelebratedDate: null, dailySeconds: {}, completedStories: [], masteredPatterns: [], shadowedIds: [], bookmarks: [], totalReps: 0 };
+  meta = { streak: 0, bestStreak: 0, streakFreezes: 1, frozenDates: [], lastStudyDate: null, streakIgnitedDate: null, goalCelebratedDate: null, dailySeconds: {}, completedStories: [], masteredPatterns: [], patternAlts: {}, shadowedIds: [], bookmarks: [], totalReps: 0 };
   saveState(); renderToday(); renderSystem();
   showToast('Progres resetat');
 }
@@ -960,6 +1592,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   applySettingsUI();
   updateOnlineStatus();
   initTinderSwipe();
+  ProntoFX.initRipples();
   renderToday();
 
   window.addEventListener('online', updateOnlineStatus);

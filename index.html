@@ -27,12 +27,16 @@
         <span class="brand-name">Pronto</span>
         <span class="brand-tag">Studio</span>
       </div>
-      <button class="cefr-pill num" onclick="switchView('system')" title="Nivel estimat & Serie">
-        <span class="cefr-dot"></span>
-        <span id="hdrCefr">A1</span>
-        <span style="opacity:0.4;">•</span>
-        <span id="hdrStreak">0z</span>
-      </button>
+      <div class="header-right">
+        <button class="cefr-pill num" onclick="switchView('system')" title="Nivel estimat">
+          <span class="cefr-dot"></span>
+          <span id="hdrCefr">A1</span>
+        </button>
+        <button class="flame-chip num" id="hdrFlameBtn" onclick="openStreakModal()" title="Seria ta de zile">
+          <span id="hdrFlameSvg"></span>
+          <span id="hdrStreak">0</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -60,6 +64,12 @@
             <h1 class="hero-title" id="todayTitle">Recapitulare SRS</h1>
             <p class="hero-sub" id="todaySub">Fixează cuvintele exact înainte să le uiți</p>
           </div>
+        </div>
+
+        <div class="streak-week" id="todayStreakWeek" onclick="openStreakModal()" title="Vezi detaliile seriei"></div>
+        <div class="streak-risk-bar hidden" id="todayRiskBar">
+          <span id="todayRiskText">Focul scade — fă sesiunea de azi</span>
+          <span class="num" id="todayRiskTimer">0h 0m</span>
         </div>
 
         <div class="telemetry-bar num">
@@ -217,28 +227,44 @@
         <div class="heatmap-grid" id="heatmapGrid"></div>
       </div>
 
-      <!-- iOS Notifications & Widget Tools -->
-      <div class="section-caption stagger-3" style="margin-top:20px;"><span>Notificări & Widget pe iPhone</span></div>
+      <!-- iOS Notifications & Dual Widgets -->
+      <div class="section-caption stagger-3" style="margin-top:20px;"><span>Notificări & 2 Widgeturi iPhone</span></div>
       <div class="clean-card stagger-3">
-        <div class="setting-row">
-          <div>
-            <div class="setting-name">Memento zilnic (Calendar iOS)</div>
-            <div class="setting-desc">Notificare nativă zilnică la ora aleasă</div>
+        <div class="widget-block" style="padding-top:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+            <div>
+              <div class="setting-name">Memento zilnic (Calendar iOS)</div>
+              <div class="setting-desc">Notificare nativă zilnică la ora aleasă</div>
+            </div>
+            <input type="time" id="reminderTime" value="19:30" class="select-clean" style="width:96px;">
           </div>
-          <input type="time" id="reminderTime" value="19:30" class="select-clean" style="width:96px;">
-        </div>
-        <div style="padding:10px 0 14px;border-bottom:1px solid var(--border);">
           <button class="btn-secondary" onclick="downloadIcsReminder()">Descarcă Memento iOS (.ics)</button>
         </div>
-        <div class="setting-row" style="border-bottom:none;padding-bottom:6px;">
-          <div>
-            <div class="setting-name">Widget iPhone (Home & Lock Screen)</div>
-            <div class="setting-desc">Cuvântul zilei live prin aplicația gratuită Scriptable</div>
+
+        <div class="widget-block">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div>
+              <div class="setting-name">Widget 1: Streak & Memento Dinamic</div>
+              <div class="setting-desc">Își schimbă culoarea seara și îți amintește să ții focul aprins (Scriptable: <strong>ProntoStreak</strong>)</div>
+            </div>
+            <span class="tag-badge warn">Nou</span>
           </div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn-secondary" onclick="copyStreakWidgetScript()">Copiază cod</button>
+            <button class="btn-secondary" onclick="downloadStreakWidgetFile()">Descarcă .js</button>
+          </div>
+          <button class="btn-primary" style="padding:11px 14px;font-size:13px;" onclick="syncStreakToWidget()">Sincronizează Streak-ul acum cu Widgetul</button>
         </div>
-        <div class="btn-row" style="margin-top:8px;">
-          <button class="btn-secondary" onclick="copyWidgetScript()">Copiază cod Widget</button>
-          <button class="btn-secondary" onclick="downloadWidgetFile()">Descarcă .js</button>
+
+        <div class="widget-block">
+          <div style="margin-bottom:8px;">
+            <div class="setting-name">Widget 2: Cuvântul Zilei</div>
+            <div class="setting-desc">Cuvânt + fonetică + exemplu zilnic pe Home/Lock Screen (Scriptable)</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn-secondary" onclick="copyWidgetScript()">Copiază cod</button>
+            <button class="btn-secondary" onclick="downloadWidgetFile()">Descarcă .js</button>
+          </div>
         </div>
       </div>
 
@@ -540,6 +566,7 @@
       </div>
       <div class="form-field"><label>Exemplu italiană (opțional)</label><input id="formExIt" type="text" placeholder="ex: Studio in biblioteca."></div>
       <div class="form-field"><label>Traducere exemplu (opțional)</label><input id="formExRo" type="text" placeholder="ex: Învăț la bibliotecă."></div>
+      <div class="form-field"><label>Sinonime acceptate (separate prin virgulă)</label><input id="formAlt" type="text" placeholder="ex: Salve, Buongiorno"></div>
       <button class="btn-primary" onclick="saveWordForm()">Salvează</button>
       <button class="btn-danger hidden" id="deleteWordBtn" style="margin-top:10px;" onclick="deleteCurrentModalWord()">Șterge cuvântul</button>
     </div>
@@ -594,6 +621,31 @@
         </button>
         <button class="btn-primary" onclick="commitMinedCard()">Minează în SRS</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Streak Details Sheet -->
+  <div id="streakModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('streakModal')">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <h2>Focul tău zilnic</h2>
+        <button class="nav-ghost-btn" onclick="closeModal('streakModal')">Închide</button>
+      </div>
+      <div id="streakModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Streak Ignition Celebration Sheet -->
+  <div id="igniteModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('igniteModal')">
+    <div class="modal-sheet ignite-sheet">
+      <div class="sheet-handle"></div>
+      <div id="igniteFlameWrap" style="margin:6px auto 4px;"></div>
+      <div class="ignite-num num" id="igniteNum">1</div>
+      <div style="font-size:17px;font-weight:700;margin-bottom:4px;" id="igniteTitle">Foc aprins azi!</div>
+      <p style="font-size:13px;color:var(--text-secondary);margin:0 0 18px;" id="igniteSub">Ai pus încă o cărămidă la fluența ta în italiană.</p>
+      <button class="btn-primary" style="margin-bottom:10px;" onclick="closeModal('igniteModal')">Continuă studiul</button>
+      <button class="btn-secondary" onclick="syncStreakToWidget(); closeModal('igniteModal')">Actualizează Widget-ul Streak pe iPhone</button>
     </div>
   </div>
 

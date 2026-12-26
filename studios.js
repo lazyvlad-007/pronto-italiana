@@ -73,31 +73,36 @@ function setSrsTab(tab) {
   else buildHandsFreeDeck();
 }
 
-// --- 1A. Active Contextual Cloze (Type target word inside real sentence) ---
+// --- 1A. Active Contextual Cloze (Accessible Smart Matcher + One-Tap Synonym Override) ---
 function buildClozeTarget(w) {
-  // Find target token inside w.exIt if available; otherwise pure active translation
-  const cleanWord = w.it.split('/')[0].trim();
-  const core = cleanWord.replace(/^(il|lo|la|l'|i|gli|le|un|uno|una)\s+/i, '').trim();
-  if (w.exIt && core.length >= 3) {
-    const escaped = core.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const rx = new RegExp(`\\b(${escaped}[a-zàèéìòù']*)\\b`, 'i');
-    const m = w.exIt.match(rx);
-    if (m) {
-      return {
-        hasSentence: true,
-        sentenceWithBlank: w.exIt.replace(rx, '___'),
-        answer: m[1],
-        fullIt: w.exIt,
-        fullRo: w.exRo || w.ro,
-        hintRo: w.ro
-      };
+  const parts = w.it.split('/').map(s => s.replace(/\.\.\./g, '').trim()).filter(Boolean);
+  if (w.exIt) {
+    for (const part of parts) {
+      const core = ProntoMatcher.stripLeadingArticle(part);
+      if (core.length >= 3) {
+        const escaped = core.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const rx = new RegExp(`\\b(${escaped}[a-zàèéìòù']*)\\b`, 'i');
+        const m = w.exIt.match(rx);
+        if (m) {
+          return {
+            hasSentence: true,
+            sentenceWithBlank: w.exIt.replace(rx, '___'),
+            answer: m[1],
+            alts: [...parts, ...(Array.isArray(w.alt) ? w.alt : [])],
+            fullIt: w.exIt,
+            fullRo: w.exRo || w.ro,
+            hintRo: w.ro
+          };
+        }
+      }
     }
   }
   return {
     hasSentence: false,
     sentenceWithBlank: null,
-    answer: cleanWord,
-    fullIt: w.exIt || cleanWord,
+    answer: parts[0] || w.it,
+    alts: [...parts, ...(Array.isArray(w.alt) ? w.alt : [])],
+    fullIt: w.exIt || parts[0] || w.it,
     fullRo: w.exRo || '',
     hintRo: w.ro
   };
@@ -147,7 +152,7 @@ function renderClozeCard() {
   let hintClicks = 0;
 
   work.innerHTML = `
-    <div class="clean-card">
+    <div class="clean-card card-pop">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <span class="tag-badge">${escapeHtml(w.cat || 'Personal')} • ${escapeHtml(w.level || 'A1')}</span>
         <div style="display:flex;gap:6px;">
@@ -162,12 +167,12 @@ function renderClozeCard() {
       ${ct.hasSentence
         ? `<div class="cloze-sentence">${escapeHtml(ct.sentenceWithBlank).replace('___', '<span class="cloze-blank" id="clBlankSlot">___</span>')}</div>
            <div style="text-align:center;font-size:14px;color:var(--text-secondary);margin-bottom:4px;">${escapeHtml(ct.fullRo)}</div>
-           <div style="text-align:center;font-size:12px;color:var(--accent-bright);font-weight:600;margin-bottom:16px;">Cuvânt țintă: ${escapeHtml(ct.hintRo)}</div>`
+           <div style="text-align:center;font-size:12px;color:var(--accent-bright);font-weight:600;margin-bottom:16px;">Sens: ${escapeHtml(ct.hintRo)}</div>`
         : `<div class="cloze-sentence">${escapeHtml(ct.hintRo)}</div>
-           <div style="text-align:center;font-size:13px;color:var(--text-secondary);margin-bottom:16px;">Scrie expresia în italiană din memorie</div>`
+           <div style="text-align:center;font-size:13px;color:var(--text-secondary);margin-bottom:16px;">Scrie în italiană (sinonimele valide sunt acceptate)</div>`
       }
 
-      <input id="clInput" class="type-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Scrie cuvântul italian...">
+      <input id="clInput" class="type-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Scrie în italiană...">
       ${accentBarHtml('clInput')}
       <button class="btn-primary" id="clCheckBtn">Verifică</button>
       <div class="feedback-strip" id="clFb"></div>
@@ -209,31 +214,58 @@ function renderClozeCard() {
     inp.disabled = true;
     document.getElementById('clCheckBtn').classList.add('hidden');
 
-    const exact = normalizeStr(val) === normalizeStr(ct.answer);
-    const loose = stripAccents(val) === stripAccents(ct.answer);
-    const typo = ct.answer.length >= 4 && levenshtein(stripAccents(ct.answer), stripAccents(val)) === 1;
+    const res = ProntoMatcher.evaluateAnswer(val, {
+      primary: ct.answer,
+      alts: ct.alts,
+      template: ct.sentenceWithBlank,
+      wordObj: w,
+      allowGender: true
+    });
 
     const slot = document.getElementById('clBlankSlot');
-    if (slot) slot.textContent = ct.answer;
+    if (slot) slot.textContent = res.ok && res.kind === 'synonym' ? val : ct.answer;
 
     const fb = document.getElementById('clFb');
-    if (exact) {
+    if (res.kind === 'exact') {
       ProntoAudio.sfxCorrect();
+      ProntoFX.embers(14, window.innerWidth * 0.5, window.innerHeight * 0.42);
       fb.className = 'feedback-strip ok';
       fb.innerHTML = `<strong>Exact!</strong> ${escapeHtml(ct.fullIt)}`;
-    } else if (loose) {
+    } else if (res.kind === 'synonym') {
+      ProntoAudio.sfxCorrect();
+      fb.className = 'feedback-strip ok';
+      fb.innerHTML = `<strong>Sinonim valid!</strong> „${escapeHtml(val)}” e corect <span style="font-size:12px;color:var(--text-secondary);">(în card: ${escapeHtml(w.it)})</span><br><span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(ct.fullIt)}</span>`;
+    } else if (res.kind === 'article') {
+      ProntoAudio.sfxCorrect();
+      fb.className = 'feedback-strip ok';
+      fb.innerHTML = `<strong>Corect!</strong> Cu articol: <strong>${escapeHtml(res.matched)}</strong><br><span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(ct.fullIt)}</span>`;
+    } else if (res.kind === 'accent') {
       ProntoAudio.sfxCorrect();
       fb.className = 'feedback-strip warn';
-      fb.innerHTML = `<strong>Atenție la accente:</strong> ${escapeHtml(ct.answer)}<br><span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(ct.fullIt)}</span>`;
-    } else if (typo) {
+      fb.innerHTML = `<strong>Corect (atenție la accente):</strong> ${escapeHtml(res.matched)}<br><span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(ct.fullIt)}</span>`;
+    } else if (res.kind === 'typo' || res.kind === 'typo_syn') {
       ProntoAudio.sfxCorrect();
       fb.className = 'feedback-strip warn';
-      fb.innerHTML = `<strong>Mic typo:</strong> ${buildTypoDiffHtml(ct.answer, val)}<br><span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(ct.fullIt)}</span>`;
+      fb.innerHTML = `<strong>Acceptat (mic typo):</strong> ${buildTypoDiffHtml(res.matched, val)}<br><span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(ct.fullIt)}</span>`;
     } else {
       ProntoAudio.sfxWrong();
+      const synList = Array.isArray(w.alt) && w.alt.length ? ` <span style="font-size:12px;color:var(--text-secondary);">(sau: ${escapeHtml(w.alt.slice(0, 3).join(', '))})</span>` : '';
       fb.className = 'feedback-strip err';
-      fb.innerHTML = `<strong>Răspuns corect:</strong> ${escapeHtml(ct.answer)}<br><span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(ct.fullIt)}</span>`;
+      fb.innerHTML = `
+        <strong>Varianta din card:</strong> ${escapeHtml(ct.answer)}${synList}<br>
+        <span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(ct.fullIt)}</span>
+        <button type="button" class="override-btn" id="clOverrideBtn">✓ Era corect — acceptă „${escapeHtml(val)}” ca sinonim</button>
+      `;
+      document.getElementById('clOverrideBtn').onclick = () => {
+        addUserSynonymToWord(w.id, val);
+        ProntoAudio.sfxCorrect();
+        fb.className = 'feedback-strip ok';
+        fb.innerHTML = `<strong>Acceptat și salvat!</strong> Data viitoare „${escapeHtml(val)}” va fi recunoscut automat.<br><span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(ct.fullIt)}</span>`;
+        if (slot) slot.textContent = val;
+        showToast(`Sinonim „${val}” salvat pe card`);
+      };
     }
+
     ProntoAudio.speakIt(ct.fullIt);
 
     const row = document.getElementById('clSrsRow');
@@ -520,7 +552,7 @@ function renderShadowing() {
 
   const body = document.getElementById('shadowBody');
   body.innerHTML = `
-    <div class="shadow-card">
+    <div class="shadow-card card-pop">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <span class="tag-badge info">${item.level} • ${escapeHtml(item.focus)}</span>
         ${done ? '<span class="tag-badge green">Exersat ✓</span>' : ''}
@@ -697,20 +729,49 @@ function renderPatternsLab() {
     checked = true; inp.disabled = true;
     document.getElementById('patCheck').classList.add('hidden');
     const full = pat.drill.template.replace('___', pat.drill.answer);
-    document.getElementById('patBlank').textContent = pat.drill.answer;
-    const ok = stripAccents(val) === stripAccents(pat.drill.answer);
+    const savedAlts = (meta.patternAlts && Array.isArray(meta.patternAlts[pat.id])) ? meta.patternAlts[pat.id] : [];
+    const res = ProntoMatcher.evaluateAnswer(val, {
+      primary: pat.drill.answer,
+      alts: [...(pat.drill.alt || []), ...savedAlts],
+      template: pat.drill.template,
+      allowGender: true
+    });
+
+    document.getElementById('patBlank').textContent = res.ok && res.kind === 'synonym' ? val : pat.drill.answer;
     const fb = document.getElementById('patFb');
-    if (ok) {
+    if (res.ok) {
       if (!meta.masteredPatterns.includes(pat.id)) meta.masteredPatterns.push(pat.id);
       recordStudyTime(30, 1);
       ProntoAudio.sfxCorrect();
-      fb.className = 'feedback-strip ok';
-      fb.innerHTML = `<strong>Excelent!</strong> ${escapeHtml(full)}`;
+      ProntoFX.embers(14, window.innerWidth * 0.5, window.innerHeight * 0.5);
+      if (res.kind === 'synonym') {
+        fb.className = 'feedback-strip ok';
+        fb.innerHTML = `<strong>Variantă validă!</strong> „${escapeHtml(val)}” merge bine (tiparul principal: <strong>${escapeHtml(pat.drill.answer)}</strong>).`;
+      } else if (res.kind === 'typo' || res.kind === 'typo_syn') {
+        fb.className = 'feedback-strip warn';
+        fb.innerHTML = `<strong>Acceptat (mic typo):</strong> ${buildTypoDiffHtml(res.matched, val)}<br><span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(full)}</span>`;
+      } else {
+        fb.className = 'feedback-strip ok';
+        fb.innerHTML = `<strong>Excelent!</strong> ${escapeHtml(full)}`;
+      }
       ProntoAudio.speakIt(full);
     } else {
       ProntoAudio.sfxWrong();
       fb.className = 'feedback-strip err';
-      fb.innerHTML = `<strong>Structura corectă:</strong> ${escapeHtml(pat.drill.answer)}<br><span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(full)}</span>`;
+      fb.innerHTML = `
+        <strong>Structura vizată:</strong> ${escapeHtml(pat.drill.answer)}<br>
+        <span style="font-size:12px;color:var(--text-secondary);">${escapeHtml(full)}</span>
+        <button type="button" class="override-btn" id="patOverrideBtn">✓ Era corect — acceptă „${escapeHtml(val)}”</button>
+      `;
+      document.getElementById('patOverrideBtn').onclick = () => {
+        addUserPatternAlt(pat.id, val);
+        if (!meta.masteredPatterns.includes(pat.id)) meta.masteredPatterns.push(pat.id);
+        recordStudyTime(30, 1);
+        ProntoAudio.sfxCorrect();
+        fb.className = 'feedback-strip ok';
+        fb.innerHTML = `<strong>Acceptat și salvat!</strong> „${escapeHtml(val)}” a fost adăugat ca variantă validă.`;
+        document.getElementById('patternsDoneBadge').textContent = `${meta.masteredPatterns.length}/${PATTERNS_DATA.length}`;
+      };
     }
     document.getElementById('patternsDoneBadge').textContent = `${meta.masteredPatterns.length}/${PATTERNS_DATA.length}`;
     document.getElementById('patNext').classList.remove('hidden');

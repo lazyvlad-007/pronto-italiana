@@ -1,4 +1,4 @@
-// PRONTO! v5 — Curated Italian-Romanian Vocabulary (300 entries)
+// PRONTO Studio v7.1 — Curated Italian-Romanian Vocabulary (300 entries with synonyms)
 const DEFAULT_VOCAB = [
   {
     "id": "b01",
@@ -8,7 +8,16 @@ const DEFAULT_VOCAB = [
     "pron": "ciao",
     "exIt": "Ciao Marco, come stai?",
     "exRo": "Salut Marco, ce mai faci?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Salve",
+      "Buongiorno",
+      "Ehi",
+      "Arrivederci",
+      "Ci vediamo",
+      "Addio",
+      "Ciao ciao"
+    ]
   },
   {
     "id": "b02",
@@ -18,7 +27,13 @@ const DEFAULT_VOCAB = [
     "pron": "buon-gior-no",
     "exIt": "Buongiorno a tutti!",
     "exRo": "Bună ziua tuturor!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Buondì",
+      "Salve",
+      "Ciao",
+      "Buon giorno"
+    ]
   },
   {
     "id": "b03",
@@ -28,7 +43,11 @@ const DEFAULT_VOCAB = [
     "pron": "buo-na-se-ra",
     "exIt": "Buonasera, un tavolo per due.",
     "exRo": "Bună seara, o masă pentru doi.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Buona sera",
+      "Salve"
+    ]
   },
   {
     "id": "b04",
@@ -38,7 +57,11 @@ const DEFAULT_VOCAB = [
     "pron": "buo-na-not-te",
     "exIt": "Buonanotte, a domani!",
     "exRo": "Noapte bună, pe mâine!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Buona notte",
+      "Notte"
+    ]
   },
   {
     "id": "b05",
@@ -48,7 +71,14 @@ const DEFAULT_VOCAB = [
     "pron": "ar-ri-ve-der-ci",
     "exIt": "Grazie mille, arrivederci!",
     "exRo": "Mulțumesc mult, la revedere!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Arrivederla",
+      "Ciao",
+      "A presto",
+      "Ci vediamo",
+      "Salve"
+    ]
   },
   {
     "id": "b06",
@@ -58,7 +88,13 @@ const DEFAULT_VOCAB = [
     "pron": "a pres-to",
     "exIt": "Ci vediamo a presto!",
     "exRo": "Ne vedem pe curând!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Ci vediamo presto",
+      "A tra poco",
+      "A fra poco",
+      "Ci vediamo"
+    ]
   },
   {
     "id": "b07",
@@ -68,7 +104,15 @@ const DEFAULT_VOCAB = [
     "pron": "gra-ție mil-le",
     "exIt": "Grazie mille per il tuo aiuto.",
     "exRo": "Mulțumesc mult pentru ajutorul tău.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Grazie",
+      "Molte grazie",
+      "Grazie tante",
+      "Ti ringrazio",
+      "La ringrazio",
+      "Tante grazie"
+    ]
   },
   {
     "id": "b08",
@@ -78,7 +122,15 @@ const DEFAULT_VOCAB = [
     "pron": "pre-go",
     "exIt": "Grazie! — Prego, di niente.",
     "exRo": "Mulțumesc! — Cu plăcere, pentru puțin.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Di niente",
+      "Figurati",
+      "Di nulla",
+      "Non c'è di che",
+      "Si figuri",
+      "Prego!"
+    ]
   },
   {
     "id": "b09",
@@ -88,7 +140,14 @@ const DEFAULT_VOCAB = [
     "pron": "per fa-vo-re",
     "exIt": "Un caffè, per favore.",
     "exRo": "O cafea, vă rog.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Per piacere",
+      "Per cortesia",
+      "Ti prego",
+      "La prego",
+      "Gentilmente"
+    ]
   },
   {
     "id": "b10",
@@ -98,7 +157,15 @@ const DEFAULT_VOCAB = [
     "pron": "scu-za / mi scu-zi",
     "exIt": "Mi scusi, dov'è la stazione?",
     "exRo": "Mă scuzați, unde este gara?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Scusami",
+      "Scusi",
+      "Perdonami",
+      "Chiedo scusa",
+      "Scusa",
+      "Mi scusi"
+    ]
   },
   {
     "id": "b11",
@@ -108,7 +175,14 @@ const DEFAULT_VOCAB = [
     "pron": "mi dis-pia-ce",
     "exIt": "Mi dispiace, sono in ritardo.",
     "exRo": "Îmi pare rău, am întârziat.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Scusa",
+      "Scusami",
+      "Peccato",
+      "Mi scusi",
+      "Sono dispiaciuto"
+    ]
   },
   {
     "id": "b12",
@@ -118,7 +192,13 @@ const DEFAULT_VOCAB = [
     "pron": "pia-ce-re",
     "exIt": "Ciao, sono Luca. — Piacere!",
     "exRo": "Salut, sunt Luca. — Încântat!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Molto piacere",
+      "Piacere mio",
+      "Piacere di conoscerti",
+      "Lieto"
+    ]
   },
   {
     "id": "b13",
@@ -128,7 +208,14 @@ const DEFAULT_VOCAB = [
     "pron": "co-me stai?",
     "exIt": "Ciao Giulia, come stai oggi?",
     "exRo": "Salut Giulia, ce mai faci azi?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Come va?",
+      "Come va",
+      "Come stai",
+      "Tutto bene?",
+      "Come ti senti?"
+    ]
   },
   {
     "id": "b14",
@@ -138,7 +225,14 @@ const DEFAULT_VOCAB = [
     "pron": "tut-to be-ne",
     "exIt": "Sì, tutto bene, grazie!",
     "exRo": "Da, totul bine, mulțumesc!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Bene",
+      "Benissimo",
+      "Tutto a posto",
+      "Va bene",
+      "Molto bene"
+    ]
   },
   {
     "id": "b15",
@@ -148,7 +242,13 @@ const DEFAULT_VOCAB = [
     "pron": "non lo so",
     "exIt": "Non lo so ancora, vediamo domani.",
     "exRo": "Nu știu încă, vedem mâine.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Boh",
+      "Non saprei",
+      "Non so",
+      "Chi lo sa"
+    ]
   },
   {
     "id": "b16",
@@ -158,7 +258,12 @@ const DEFAULT_VOCAB = [
     "pron": "ben-ve-nu-to",
     "exIt": "Benvenuto in Italia!",
     "exRo": "Bine ai venit în Italia!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Benvenuta",
+      "Benvenuti",
+      "Benvenute"
+    ]
   },
   {
     "id": "b17",
@@ -168,7 +273,12 @@ const DEFAULT_VOCAB = [
     "pron": "mi chia-mo",
     "exIt": "Ciao, mi chiamo Vlad.",
     "exRo": "Salut, mă numesc Vlad.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Mi chiamo",
+      "Sono",
+      "Il mio nome è"
+    ]
   },
   {
     "id": "b18",
@@ -178,7 +288,12 @@ const DEFAULT_VOCAB = [
     "pron": "di do-ve sei?",
     "exIt": "Di dove sei? — Sono della Romania.",
     "exRo": "De unde ești? — Sunt din România.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Da dove vieni?",
+      "Di dove sei",
+      "Da dove vieni"
+    ]
   },
   {
     "id": "b19",
@@ -188,7 +303,11 @@ const DEFAULT_VOCAB = [
     "pron": "buo-na gior-na-ta",
     "exIt": "Grazie, buona giornata anche a te!",
     "exRo": "Mulțumesc, o zi bună și ție!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Buon giorno",
+      "Buongiorno"
+    ]
   },
   {
     "id": "b20",
@@ -198,7 +317,11 @@ const DEFAULT_VOCAB = [
     "pron": "a do-ma-ni",
     "exIt": "Ci sentiamo, a domani!",
     "exRo": "Ne auzim, pe mâine!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Ci vediamo domani",
+      "Fino a domani"
+    ]
   },
   {
     "id": "b21",
@@ -208,7 +331,12 @@ const DEFAULT_VOCAB = [
     "pron": "per-mes-so?",
     "exIt": "Permesso, posso entrare?",
     "exRo": "Îmi permiteți, pot intra?",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Posso entrare?",
+      "È permesso?",
+      "Permesso"
+    ]
   },
   {
     "id": "b22",
@@ -218,7 +346,14 @@ const DEFAULT_VOCAB = [
     "pron": "com-pli-men-ti",
     "exIt": "Complimenti per il tuo italiano!",
     "exRo": "Felicitări pentru italiana ta!",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Bravo",
+      "Brava",
+      "Bravi",
+      "Congratulazioni",
+      "Auguri"
+    ]
   },
   {
     "id": "b23",
@@ -228,7 +363,13 @@ const DEFAULT_VOCAB = [
     "pron": "au-gu-ri",
     "exIt": "Tanti auguri di buon compleanno!",
     "exRo": "La mulți ani de ziua ta!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Buon compleanno",
+      "Tanti auguri",
+      "Felicitazioni",
+      "Congratulazioni"
+    ]
   },
   {
     "id": "b24",
@@ -238,7 +379,14 @@ const DEFAULT_VOCAB = [
     "pron": "non ce di che",
     "exIt": "Grazie! — Non c'è di che.",
     "exRo": "Mulțumesc! — N-ai pentru ce.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Prego",
+      "Figurati",
+      "Di niente",
+      "Di nulla",
+      "Niente"
+    ]
   },
   {
     "id": "c01",
@@ -248,7 +396,11 @@ const DEFAULT_VOCAB = [
     "pron": "non ca-pis-co",
     "exIt": "Scusa, non capisco questa parola.",
     "exRo": "Scuze, nu înțeleg cuvântul acesta.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Non ho capito",
+      "Non riesco a capire"
+    ]
   },
   {
     "id": "c02",
@@ -258,7 +410,13 @@ const DEFAULT_VOCAB = [
     "pron": "puoi ri-pe-te-re?",
     "exIt": "Puoi ripetere più lentamente?",
     "exRo": "Poți repeta mai rar?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Può ripetere?",
+      "Ripeti per favore",
+      "Puoi ripetere",
+      "Scusa, puoi ripetere?"
+    ]
   },
   {
     "id": "c03",
@@ -268,7 +426,10 @@ const DEFAULT_VOCAB = [
     "pron": "co-me si di-ce?",
     "exIt": "Come si dice 'carte' in italiano?",
     "exRo": "Cum se spune 'carte' în italiană?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Come si dice"
+    ]
   },
   {
     "id": "c04",
@@ -278,7 +439,14 @@ const DEFAULT_VOCAB = [
     "pron": "che co-za si-nyi-fi-ca?",
     "exIt": "Che cosa significa questa frase?",
     "exRo": "Ce înseamnă propoziția aceasta?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Cosa significa?",
+      "Che significa?",
+      "Cosa vuol dire?",
+      "Che vuol dire?",
+      "Che cosa vuol dire?"
+    ]
   },
   {
     "id": "c05",
@@ -288,7 +456,16 @@ const DEFAULT_VOCAB = [
     "pron": "dac-cor-do",
     "exIt": "Va bene, sono d'accordo con te.",
     "exRo": "Bine, sunt de acord cu tine.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Va bene",
+      "Ok",
+      "Okay",
+      "Sono d'accordo",
+      "Perfetto",
+      "Certo",
+      "Ci sta"
+    ]
   },
   {
     "id": "c06",
@@ -298,7 +475,15 @@ const DEFAULT_VOCAB = [
     "pron": "cer-to",
     "exIt": "Certo, nessun problema!",
     "exRo": "Desigur, nicio problemă!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Certamente",
+      "Sicuro",
+      "Sicuramente",
+      "Ovviamente",
+      "Senz'altro",
+      "Sì"
+    ]
   },
   {
     "id": "c07",
@@ -308,7 +493,12 @@ const DEFAULT_VOCAB = [
     "pron": "for-se",
     "exIt": "Forse piove stasera.",
     "exRo": "Poate plouă diseară.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Può darsi",
+      "Magari",
+      "Probabilmente"
+    ]
   },
   {
     "id": "c08",
@@ -318,7 +508,15 @@ const DEFAULT_VOCAB = [
     "pron": "dav-ve-ro?",
     "exIt": "Hai vinto? Davvero?",
     "exRo": "Ai câștigat? Serios?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Veramente?",
+      "Sul serio?",
+      "Ma dai?",
+      "Davvero",
+      "Veramente",
+      "Sul serio"
+    ]
   },
   {
     "id": "c09",
@@ -328,7 +526,14 @@ const DEFAULT_VOCAB = [
     "pron": "non im-por-ta",
     "exIt": "Non importa, riproviamo domani.",
     "exRo": "Nu contează, încercăm din nou mâine.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Non fa niente",
+      "Fa niente",
+      "Non preoccuparti",
+      "Tranquillo",
+      "Lascia stare"
+    ]
   },
   {
     "id": "c10",
@@ -338,7 +543,12 @@ const DEFAULT_VOCAB = [
     "pron": "ai ra-gio-ne",
     "exIt": "Sì, hai ragione tu.",
     "exRo": "Da, tu ai dreptate.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "È vero",
+      "Esatto",
+      "Giusto"
+    ]
   },
   {
     "id": "c11",
@@ -348,7 +558,13 @@ const DEFAULT_VOCAB = [
     "pron": "mi pia-ce mol-to",
     "exIt": "Mi piace molto la musica italiana.",
     "exRo": "Îmi place mult muzica italiană.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Mi piace tantissimo",
+      "Mi piace tanto",
+      "Adoro",
+      "Mi piace"
+    ]
   },
   {
     "id": "c12",
@@ -358,7 +574,13 @@ const DEFAULT_VOCAB = [
     "pron": "se-con-do me",
     "exIt": "Secondo me è una buona idea.",
     "exRo": "După părerea mea e o idee bună.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "A mio parere",
+      "Per me",
+      "A parer mio",
+      "Penso che"
+    ]
   },
   {
     "id": "c13",
@@ -368,7 +590,12 @@ const DEFAULT_VOCAB = [
     "pron": "in boc-ca al lu-po",
     "exIt": "In bocca al lupo per l'esame!",
     "exRo": "Mult succes la examen!",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Buona fortuna",
+      "Auguri",
+      "Buona sorte"
+    ]
   },
   {
     "id": "c14",
@@ -378,7 +605,15 @@ const DEFAULT_VOCAB = [
     "pron": "che bel-lo!",
     "exIt": "Che bello vederti qui!",
     "exRo": "Ce frumos să te văd aici!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Fantastico",
+      "Bellissimo",
+      "Meraviglioso",
+      "Che figata",
+      "Stupendo",
+      "Super"
+    ]
   },
   {
     "id": "c15",
@@ -388,7 +623,14 @@ const DEFAULT_VOCAB = [
     "pron": "as-pet-ta un at-ti-mo",
     "exIt": "Aspetta un attimo, arrivo subito.",
     "exRo": "Așteaptă o clipă, vin imediat.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Aspetta",
+      "Aspetta un secondo",
+      "Un attimo",
+      "Un momento",
+      "Aspetta un momento"
+    ]
   },
   {
     "id": "c16",
@@ -408,7 +650,13 @@ const DEFAULT_VOCAB = [
     "pron": "in re-al-ta",
     "exIt": "In realtà non è così difficile.",
     "exRo": "De fapt nu este atât de greu.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Di fatto",
+      "Effettivamente",
+      "A dire il vero",
+      "Veramente"
+    ]
   },
   {
     "id": "c18",
@@ -418,7 +666,12 @@ const DEFAULT_VOCAB = [
     "pron": "co-mun-cue",
     "exIt": "Comunque ci proviamo lo stesso.",
     "exRo": "Oricum încercăm la fel.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "In ogni caso",
+      "Ad ogni modo",
+      "Tuttavia"
+    ]
   },
   {
     "id": "c19",
@@ -428,7 +681,14 @@ const DEFAULT_VOCAB = [
     "pron": "in-fat-ti",
     "exIt": "Fa freddo oggi. — Infatti, ho preso la giacca.",
     "exRo": "E frig azi. — Într-adevăr, mi-am luat geaca.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Esatto",
+      "Proprio così",
+      "Davvero",
+      "Effettivamente",
+      "Appunto"
+    ]
   },
   {
     "id": "c20",
@@ -438,7 +698,12 @@ const DEFAULT_VOCAB = [
     "pron": "pur-trop-po",
     "exIt": "Purtroppo non posso venire stasera.",
     "exRo": "Din păcate nu pot veni diseară.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Disgraziatamente",
+      "Peccato",
+      "Sfortunatamente"
+    ]
   },
   {
     "id": "c21",
@@ -448,7 +713,11 @@ const DEFAULT_VOCAB = [
     "pron": "per for-tu-na",
     "exIt": "Per fortuna abbiamo preso il treno in tempo.",
     "exRo": "Din fericire am prins trenul la timp.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Fortunatamente",
+      "Meno male"
+    ]
   },
   {
     "id": "c22",
@@ -458,7 +727,12 @@ const DEFAULT_VOCAB = [
     "pron": "non mi in-te-res-sa",
     "exIt": "Questo argomento non mi interessa.",
     "exRo": "Subiectul acesta nu mă interesează.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Non m'interessa",
+      "Non importa",
+      "Non me ne importa"
+    ]
   },
   {
     "id": "c23",
@@ -468,7 +742,13 @@ const DEFAULT_VOCAB = [
     "pron": "sen-ța dub-bio",
     "exIt": "È senza dubbio la scelta migliore.",
     "exRo": "Este fără îndoială cea mai bună alegere.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Senz'altro",
+      "Sicuramente",
+      "Certamente",
+      "Indubbiamente"
+    ]
   },
   {
     "id": "c24",
@@ -478,7 +758,11 @@ const DEFAULT_VOCAB = [
     "pron": "va-le la pe-na",
     "exIt": "Visitare Firenze vale davvero la pena.",
     "exRo": "Să vizitezi Florența chiar merită.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Ne vale la pena",
+      "Merita"
+    ]
   },
   {
     "id": "m01",
@@ -548,7 +832,13 @@ const DEFAULT_VOCAB = [
     "pron": "il con-to, per fa-vo-re",
     "exIt": "Scusi, posso avere il conto, per favore?",
     "exRo": "Scuzați, pot primi nota, vă rog?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Il conto",
+      "Il conto per favore",
+      "Posso avere il conto?",
+      "Il conto per piacere"
+    ]
   },
   {
     "id": "m08",
@@ -558,7 +848,11 @@ const DEFAULT_VOCAB = [
     "pron": "o fa-me",
     "exIt": "Ho molta fame oggi!",
     "exRo": "Mi-e foarte foame azi!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Sono affamato",
+      "Ho molta fame"
+    ]
   },
   {
     "id": "m09",
@@ -568,7 +862,11 @@ const DEFAULT_VOCAB = [
     "pron": "o se-te",
     "exIt": "Ho sete, compriamo una bottiglia d'acqua.",
     "exRo": "Mi-e sete, cumpărăm o sticlă de apă.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Sono assetato",
+      "Ho molta sete"
+    ]
   },
   {
     "id": "m10",
@@ -628,7 +926,14 @@ const DEFAULT_VOCAB = [
     "pron": "e de-li-țio-zo",
     "exIt": "Questo tiramisù è delizioso!",
     "exRo": "Acest tiramisu este delicios!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "È buonissimo",
+      "È ottimo",
+      "È squisito",
+      "Delizioso",
+      "Buonissimo"
+    ]
   },
   {
     "id": "m16",
@@ -648,7 +953,13 @@ const DEFAULT_VOCAB = [
     "pron": "il cor-net-to",
     "exIt": "Un cappuccino e un cornetto alla crema.",
     "exRo": "Un cappuccino și un croissant cu cremă.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "La brioche",
+      "Il croissant",
+      "Cornetto",
+      "Brioche"
+    ]
   },
   {
     "id": "m18",
@@ -708,7 +1019,11 @@ const DEFAULT_VOCAB = [
     "pron": "pic-can-te",
     "exIt": "Mi piace la pasta arrabbiata piccante.",
     "exRo": "Îmi plac pastele arrabbiata picante.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Forte",
+      "Pepato"
+    ]
   },
   {
     "id": "m24",
@@ -718,7 +1033,11 @@ const DEFAULT_VOCAB = [
     "pron": "da as-por-to",
     "exIt": "Vorrei due pizze margherita da asporto.",
     "exRo": "Aș dori două pizza margherita la pachet.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Portar via",
+      "Da portare via"
+    ]
   },
   {
     "id": "t01",
@@ -768,7 +1087,11 @@ const DEFAULT_VOCAB = [
     "pron": "a des-tra",
     "exIt": "Gira a destra dopo il semaforo.",
     "exRo": "Fă la dreapta după semafor.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Destra",
+      "Alla destra"
+    ]
   },
   {
     "id": "t06",
@@ -778,7 +1101,11 @@ const DEFAULT_VOCAB = [
     "pron": "a si-nis-tra",
     "exIt": "Il museo è a sinistra.",
     "exRo": "Muzeul este pe stânga.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Sinistra",
+      "Alla sinistra"
+    ]
   },
   {
     "id": "t07",
@@ -788,7 +1115,13 @@ const DEFAULT_VOCAB = [
     "pron": "sem-pre drit-to",
     "exIt": "Vai sempre dritto per duecento metri.",
     "exRo": "Mergi tot înainte două sute de metri.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Dritto",
+      "Sempre diritto",
+      "Diritto",
+      "Avanti"
+    ]
   },
   {
     "id": "t08",
@@ -798,7 +1131,13 @@ const DEFAULT_VOCAB = [
     "pron": "vi-ci-no / lon-ta-no",
     "exIt": "L'albergo è vicino al centro.",
     "exRo": "Hotelul este aproape de centru.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Vicino",
+      "Lontano",
+      "Accanto",
+      "Distante"
+    ]
   },
   {
     "id": "t09",
@@ -808,7 +1147,12 @@ const DEFAULT_VOCAB = [
     "pron": "cuan-to cos-ta?",
     "exIt": "Scusi, quanto costa questo libro?",
     "exRo": "Scuzați, cât costă cartea aceasta?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Quanto viene?",
+      "Che prezzo ha?",
+      "Quanto costa"
+    ]
   },
   {
     "id": "t10",
@@ -818,7 +1162,12 @@ const DEFAULT_VOCAB = [
     "pron": "do-ve il ba-nyo?",
     "exIt": "Mi scusi, dov'è il bagno?",
     "exRo": "Mă scuzați, unde este baia?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Dove è il bagno?",
+      "Dov'è la toilette?",
+      "Dove sono i bagni?"
+    ]
   },
   {
     "id": "t11",
@@ -828,7 +1177,12 @@ const DEFAULT_VOCAB = [
     "pron": "lal-ber-go",
     "exIt": "Ho prenotato una camera in albergo.",
     "exRo": "Am rezervat o cameră la hotel.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "L'hotel",
+      "Hotel",
+      "Albergo"
+    ]
   },
   {
     "id": "t12",
@@ -848,7 +1202,15 @@ const DEFAULT_VOCAB = [
     "pron": "la stra-da",
     "exIt": "Questa strada porta al mare.",
     "exRo": "Această stradă duce spre mare.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "La via",
+      "Il corso",
+      "Il viale",
+      "Il cammino",
+      "Strada",
+      "Via"
+    ]
   },
   {
     "id": "t14",
@@ -858,7 +1220,11 @@ const DEFAULT_VOCAB = [
     "pron": "lo-ra-rio",
     "exIt": "Controlliamo l'orario degli autobus.",
     "exRo": "Verificăm orarul autobuzelor.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Il programma",
+      "Orario"
+    ]
   },
   {
     "id": "t15",
@@ -878,7 +1244,12 @@ const DEFAULT_VOCAB = [
     "pron": "la map-pa",
     "exIt": "Guardiamo sulla mappa dove siamo.",
     "exRo": "Să ne uităm pe hartă unde suntem.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "La cartina",
+      "Mappa",
+      "Cartina"
+    ]
   },
   {
     "id": "t17",
@@ -888,7 +1259,12 @@ const DEFAULT_VOCAB = [
     "pron": "il bi-na-rio",
     "exIt": "Il treno per Milano arriva al binario cinque.",
     "exRo": "Trenul spre Milano sosește la linia cinci.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "La banchina",
+      "Il marciapiede",
+      "Binario"
+    ]
   },
   {
     "id": "t18",
@@ -898,7 +1274,11 @@ const DEFAULT_VOCAB = [
     "pron": "la fer-ma-ta",
     "exIt": "Scendiamo alla prossima fermata.",
     "exRo": "Coborâm la următoarea stație.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "La stazione",
+      "Fermata"
+    ]
   },
   {
     "id": "t19",
@@ -928,7 +1308,11 @@ const DEFAULT_VOCAB = [
     "pron": "lo dzai-no",
     "exIt": "Ho messo l'acqua nello zaino.",
     "exRo": "Am pus apa în rucsac.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Lo zainetto",
+      "Zaino"
+    ]
   },
   {
     "id": "t22",
@@ -938,7 +1322,14 @@ const DEFAULT_VOCAB = [
     "pron": "il sen-tie-ro",
     "exIt": "Questo sentiero sale fino alla vetta.",
     "exRo": "Acest traseu urcă până pe vârf.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Il percorso",
+      "La pista",
+      "Il cammino",
+      "La traccia",
+      "Sentiero"
+    ]
   },
   {
     "id": "t23",
@@ -958,7 +1349,13 @@ const DEFAULT_VOCAB = [
     "pron": "con-va-li-da-re",
     "exIt": "Ricorda di convalidare il biglietto prima di salire.",
     "exRo": "Amintește-ți să validezi biletul înainte să urci.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Timbrare il biglietto",
+      "Obliterare il biglietto",
+      "Convalidare",
+      "Timbrare"
+    ]
   },
   {
     "id": "v01",
@@ -998,7 +1395,11 @@ const DEFAULT_VOCAB = [
     "pron": "an-da-re",
     "exIt": "Vado a scuola a piedi.",
     "exRo": "Merg la școală pe jos.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Camminare",
+      "Recarsi"
+    ]
   },
   {
     "id": "v05",
@@ -1018,7 +1419,10 @@ const DEFAULT_VOCAB = [
     "pron": "vo-le-re",
     "exIt": "Voglio imparare bene l'italiano.",
     "exRo": "Vreau să învăț bine italiana.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Desiderare"
+    ]
   },
   {
     "id": "v07",
@@ -1028,7 +1432,10 @@ const DEFAULT_VOCAB = [
     "pron": "po-te-re",
     "exIt": "Posso aprire la finestra?",
     "exRo": "Pot deschide fereastra?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Riuscire"
+    ]
   },
   {
     "id": "v08",
@@ -1038,7 +1445,10 @@ const DEFAULT_VOCAB = [
     "pron": "do-ve-re",
     "exIt": "Devo studiare per domani.",
     "exRo": "Trebuie să învăț pentru mâine.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Bisognare"
+    ]
   },
   {
     "id": "v09",
@@ -1048,7 +1458,10 @@ const DEFAULT_VOCAB = [
     "pron": "sa-pe-re",
     "exIt": "Sai dov'è la biblioteca?",
     "exRo": "Știi unde este biblioteca?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Conoscere"
+    ]
   },
   {
     "id": "v10",
@@ -1058,7 +1471,12 @@ const DEFAULT_VOCAB = [
     "pron": "par-la-re",
     "exIt": "Parlo un po' di italiano.",
     "exRo": "Vorbesc puțină italiană.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Chiacchierare",
+      "Conversare",
+      "Dire"
+    ]
   },
   {
     "id": "v11",
@@ -1088,7 +1506,11 @@ const DEFAULT_VOCAB = [
     "pron": "ca-pi-re",
     "exIt": "Capisco quasi tutto quando parli piano.",
     "exRo": "Înțeleg aproape tot când vorbești rar.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Comprendere",
+      "Intendere"
+    ]
   },
   {
     "id": "v14",
@@ -1098,7 +1520,11 @@ const DEFAULT_VOCAB = [
     "pron": "ve-de-re",
     "exIt": "Vedo le montagne dalla finestra.",
     "exRo": "Văd munții de la fereastră.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Guardare",
+      "Osservare"
+    ]
   },
   {
     "id": "v15",
@@ -1108,7 +1534,10 @@ const DEFAULT_VOCAB = [
     "pron": "as-col-ta-re",
     "exIt": "Ascolto un podcast in italiano.",
     "exRo": "Ascult un podcast în italiană.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Sentire"
+    ]
   },
   {
     "id": "v16",
@@ -1138,7 +1567,11 @@ const DEFAULT_VOCAB = [
     "pron": "cer-ca-re",
     "exIt": "Cerco le chiavi di casa.",
     "exRo": "Caut cheile de la casă.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Trovare",
+      "Ricercare"
+    ]
   },
   {
     "id": "v19",
@@ -1148,7 +1581,11 @@ const DEFAULT_VOCAB = [
     "pron": "pren-de-re",
     "exIt": "Prendiamo l'autobus delle otto.",
     "exRo": "Luăm autobuzul de ora opt.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Pigliare",
+      "Acquistare"
+    ]
   },
   {
     "id": "v20",
@@ -1158,7 +1595,12 @@ const DEFAULT_VOCAB = [
     "pron": "di-re",
     "exIt": "Dimmi la verità, per favore.",
     "exRo": "Spune-mi adevărul, te rog.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Parlare",
+      "Raccontare",
+      "Affermare"
+    ]
   },
   {
     "id": "v21",
@@ -1168,7 +1610,12 @@ const DEFAULT_VOCAB = [
     "pron": "da-re",
     "exIt": "Mi dai una mano con questo progetto?",
     "exRo": "Îmi dai o mână de ajutor la proiectul ăsta?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Offrire",
+      "Regalare",
+      "Consegnare"
+    ]
   },
   {
     "id": "v22",
@@ -1188,7 +1635,10 @@ const DEFAULT_VOCAB = [
     "pron": "ri-ma-ne-re",
     "exIt": "Rimango a casa perché piove.",
     "exRo": "Rămân acasă pentru că plouă.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Restare"
+    ]
   },
   {
     "id": "v24",
@@ -1198,7 +1648,11 @@ const DEFAULT_VOCAB = [
     "pron": "șe-lye-re",
     "exIt": "È difficile scegliere un solo libro.",
     "exRo": "E greu să alegi o singură carte.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Selezionare",
+      "Decidere"
+    ]
   },
   {
     "id": "v25",
@@ -1208,7 +1662,11 @@ const DEFAULT_VOCAB = [
     "pron": "riu-și-re",
     "exIt": "Sono riuscito a risolvere il problema!",
     "exRo": "Am reușit să rezolv problema!",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Farcela",
+      "Potere"
+    ]
   },
   {
     "id": "v26",
@@ -1218,7 +1676,12 @@ const DEFAULT_VOCAB = [
     "pron": "cos-tru-i-re",
     "exIt": "Voglio costruire uno sgabello di legno.",
     "exRo": "Vreau să construiesc un scăunel din lemn.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Fabbricare",
+      "Realizzare",
+      "Creare"
+    ]
   },
   {
     "id": "n01",
@@ -1258,7 +1721,13 @@ const DEFAULT_VOCAB = [
     "pron": "a-des-so / o-ra",
     "exIt": "Adesso non posso parlare.",
     "exRo": "Acum nu pot vorbi.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Adesso",
+      "Ora",
+      "In questo momento",
+      "Attualmente"
+    ]
   },
   {
     "id": "n05",
@@ -1268,7 +1737,12 @@ const DEFAULT_VOCAB = [
     "pron": "sem-pre",
     "exIt": "Lui arriva sempre in orario.",
     "exRo": "El ajunge mereu la timp.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Ogni volta",
+      "Continuamente",
+      "Ognora"
+    ]
   },
   {
     "id": "n06",
@@ -1288,7 +1762,11 @@ const DEFAULT_VOCAB = [
     "pron": "pres-to / tar-di",
     "exIt": "È già tardi, devo andare.",
     "exRo": "E deja târziu, trebuie să plec.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Presto",
+      "Tardi"
+    ]
   },
   {
     "id": "n08",
@@ -1308,7 +1786,12 @@ const DEFAULT_VOCAB = [
     "pron": "che o-re so-no?",
     "exIt": "Scusa, sai che ore sono?",
     "exRo": "Scuze, știi cât e ceasul?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Che ora è?",
+      "Che ore sono",
+      "Che ora è"
+    ]
   },
   {
     "id": "n10",
@@ -1318,7 +1801,13 @@ const DEFAULT_VOCAB = [
     "pron": "la mat-ti-na",
     "exIt": "La mattina mi alleno in cortile.",
     "exRo": "Dimineața mă antrenez în curte.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Il mattino",
+      "Stamattina",
+      "Mattina",
+      "Mattino"
+    ]
   },
   {
     "id": "n11",
@@ -1378,7 +1867,11 @@ const DEFAULT_VOCAB = [
     "pron": "o-nyi gior-no",
     "exIt": "Studio italiano quindici minuti ogni giorno.",
     "exRo": "Studiez italiană cincisprezece minute în fiecare zi.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Tutti i giorni",
+      "Quotidiano"
+    ]
   },
   {
     "id": "n17",
@@ -1388,7 +1881,12 @@ const DEFAULT_VOCAB = [
     "pron": "spes-so",
     "exIt": "Gioco spesso a scacchi la sera.",
     "exRo": "Joc des șah seara.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Frequentemente",
+      "Sovente",
+      "Molte volte"
+    ]
   },
   {
     "id": "n18",
@@ -1398,7 +1896,13 @@ const DEFAULT_VOCAB = [
     "pron": "cual-che vol-ta",
     "exIt": "Qualche volta vado in montagna.",
     "exRo": "Uneori merg la munte.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "A volte",
+      "Talvolta",
+      "Ogni tanto",
+      "Certe volte"
+    ]
   },
   {
     "id": "n19",
@@ -1408,7 +1912,14 @@ const DEFAULT_VOCAB = [
     "pron": "su-bi-to",
     "exIt": "Arrivo subito, dammi un secondo.",
     "exRo": "Vin imediat, dă-mi o secundă.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Immediatamente",
+      "All'istante",
+      "Ora",
+      "Adesso",
+      "Presto"
+    ]
   },
   {
     "id": "n20",
@@ -1418,7 +1929,12 @@ const DEFAULT_VOCAB = [
     "pron": "nel frat-tem-po",
     "exIt": "Tu prepara lo zaino, nel frattempo controllo la mappa.",
     "exRo": "Tu pregătește rucsacul, între timp verific harta.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Intanto",
+      "Frattanto",
+      "Mentre"
+    ]
   },
   {
     "id": "o01",
@@ -1428,7 +1944,14 @@ const DEFAULT_VOCAB = [
     "pron": "la-mi-co / la-mi-ca",
     "exIt": "Marco è il mio migliore amico.",
     "exRo": "Marco este cel mai bun prieten al meu.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "L'amico",
+      "L'amica",
+      "Amico",
+      "Amica",
+      "Compagno"
+    ]
   },
   {
     "id": "o02",
@@ -1448,7 +1971,13 @@ const DEFAULT_VOCAB = [
     "pron": "la ma-dre / la mam-ma",
     "exIt": "Mia mamma cucina benissimo.",
     "exRo": "Mama mea gătește excelent.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "La madre",
+      "La mamma",
+      "Madre",
+      "Mamma"
+    ]
   },
   {
     "id": "o04",
@@ -1458,7 +1987,14 @@ const DEFAULT_VOCAB = [
     "pron": "il pa-dre / il pa-pa",
     "exIt": "Mio padre lavora in città.",
     "exRo": "Tatăl meu lucrează în oraș.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Il padre",
+      "Il papà",
+      "Padre",
+      "Papà",
+      "Babbo"
+    ]
   },
   {
     "id": "o05",
@@ -1468,7 +2004,13 @@ const DEFAULT_VOCAB = [
     "pron": "il fra-tel-lo / la so-rel-la",
     "exIt": "Hai fratelli o sorelle?",
     "exRo": "Ai frați sau surori?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Il fratello",
+      "La sorella",
+      "Fratello",
+      "Sorella"
+    ]
   },
   {
     "id": "o06",
@@ -1478,7 +2020,14 @@ const DEFAULT_VOCAB = [
     "pron": "gran-de / pic-co-lo",
     "exIt": "Abito in una casa grande.",
     "exRo": "Locuiesc într-o casă mare.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Grande",
+      "Piccolo",
+      "Grosso",
+      "Ampio",
+      "Piccino"
+    ]
   },
   {
     "id": "o07",
@@ -1488,7 +2037,13 @@ const DEFAULT_VOCAB = [
     "pron": "nuo-vo / vec-chio",
     "exIt": "Ho comprato un telefono nuovo.",
     "exRo": "Mi-am cumpărat un telefon nou.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Nuovo",
+      "Vecchio",
+      "Antico",
+      "Recente"
+    ]
   },
   {
     "id": "o08",
@@ -1498,7 +2053,14 @@ const DEFAULT_VOCAB = [
     "pron": "fa-ci-le / dif-fi-ci-le",
     "exIt": "Questo esercizio è molto facile.",
     "exRo": "Acest exercițiu este foarte ușor.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Facile",
+      "Difficile",
+      "Semplice",
+      "Complicato",
+      "Duro"
+    ]
   },
   {
     "id": "o09",
@@ -1508,7 +2070,14 @@ const DEFAULT_VOCAB = [
     "pron": "ve-lo-ce / len-to",
     "exIt": "Il treno ad alta velocità è velocissimo.",
     "exRo": "Trenul de mare viteză este foarte rapid.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Veloce",
+      "Lento",
+      "Rapido",
+      "Svelto",
+      "Piano"
+    ]
   },
   {
     "id": "o10",
@@ -1518,7 +2087,13 @@ const DEFAULT_VOCAB = [
     "pron": "cal-do / fred-do",
     "exIt": "In inverno fa molto freddo qui.",
     "exRo": "Iarna este foarte frig aici.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Caldo",
+      "Freddo",
+      "Bollente",
+      "Gelido"
+    ]
   },
   {
     "id": "o11",
@@ -1528,7 +2103,16 @@ const DEFAULT_VOCAB = [
     "pron": "fe-li-ce / stan-co",
     "exIt": "Sono un po' stanco ma felice.",
     "exRo": "Sunt puțin obosit, dar fericit.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Felice",
+      "Stanco",
+      "Contento",
+      "Allegro",
+      "Lieto",
+      "Esausto",
+      "Affaticato"
+    ]
   },
   {
     "id": "o12",
@@ -1538,7 +2122,14 @@ const DEFAULT_VOCAB = [
     "pron": "gen-ti-le",
     "exIt": "Sei molto gentile, grazie!",
     "exRo": "Ești foarte amabil, mulțumesc!",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Cortese",
+      "Carino",
+      "Simpatico",
+      "Educato",
+      "Amabile"
+    ]
   },
   {
     "id": "o13",
@@ -1548,7 +2139,13 @@ const DEFAULT_VOCAB = [
     "pron": "sim-pa-ti-co",
     "exIt": "Il nostro professore è molto simpatico.",
     "exRo": "Profesorul nostru este foarte simpatic.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Carino",
+      "Gradevole",
+      "Piacevole",
+      "Gentile"
+    ]
   },
   {
     "id": "o14",
@@ -1558,7 +2155,13 @@ const DEFAULT_VOCAB = [
     "pron": "in-tel-li-gen-te",
     "exIt": "È una soluzione molto intelligente.",
     "exRo": "Este o soluție foarte inteligentă.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Sveglio",
+      "Brillante",
+      "In gamba",
+      "Furbo"
+    ]
   },
   {
     "id": "o15",
@@ -1568,7 +2171,12 @@ const DEFAULT_VOCAB = [
     "pron": "co-ra-gio-zo",
     "exIt": "Bisogna essere coraggiosi per cambiare.",
     "exRo": "Trebuie să fii curajos ca să faci o schimbare.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Audace",
+      "Valoroso",
+      "Forte"
+    ]
   },
   {
     "id": "o16",
@@ -1598,7 +2206,12 @@ const DEFAULT_VOCAB = [
     "pron": "af-fi-da-bi-le",
     "exIt": "Un amico affidabile vale oro.",
     "exRo": "Un prieten de încredere valorează aur.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Fidato",
+      "Sicuro",
+      "Serio"
+    ]
   },
   {
     "id": "p01",
@@ -1608,7 +2221,12 @@ const DEFAULT_VOCAB = [
     "pron": "a-iu-to!",
     "exIt": "Aiuto, ho bisogno di una mano!",
     "exRo": "Ajutor, am nevoie de o mână de ajutor!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Soccorso",
+      "Aiutami",
+      "Aiuto"
+    ]
   },
   {
     "id": "p02",
@@ -1618,7 +2236,12 @@ const DEFAULT_VOCAB = [
     "pron": "o bi-zo-nyo di",
     "exIt": "Ho bisogno di un'informazione.",
     "exRo": "Am nevoie de o informație.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Ho bisogno di",
+      "Mi serve",
+      "Necessito di"
+    ]
   },
   {
     "id": "p03",
@@ -1658,7 +2281,11 @@ const DEFAULT_VOCAB = [
     "pron": "o per-so",
     "exIt": "Ho perso il mio zaino in treno.",
     "exRo": "Mi-am pierdut rucsacul în tren.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Ho perso",
+      "Ho smarrito"
+    ]
   },
   {
     "id": "p07",
@@ -1668,7 +2295,12 @@ const DEFAULT_VOCAB = [
     "pron": "pos-so pa-ga-re con la car-ta?",
     "exIt": "Scusi, posso pagare con la carta?",
     "exRo": "Scuzați, pot plăti cu cardul?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Si può pagare con la carta?",
+      "Accettate la carta?",
+      "Pago con la carta"
+    ]
   },
   {
     "id": "p08",
@@ -1678,7 +2310,11 @@ const DEFAULT_VOCAB = [
     "pron": "a-per-to / chiu-zo",
     "exIt": "Il negozio è chiuso di domenica.",
     "exRo": "Magazinul este închis duminica.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Aperto",
+      "Chiuso"
+    ]
   },
   {
     "id": "p09",
@@ -1688,7 +2324,12 @@ const DEFAULT_VOCAB = [
     "pron": "in-gres-so / u-și-ta",
     "exIt": "L'uscita di emergenza è là in fondo.",
     "exRo": "Ieșirea de urgență este acolo în capăt.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Ingresso",
+      "Uscita",
+      "Entrata"
+    ]
   },
   {
     "id": "p10",
@@ -1708,7 +2349,11 @@ const DEFAULT_VOCAB = [
     "pron": "il te-le-fo-no e sca-ri-co",
     "exIt": "Il mio telefono è scarico, hai un caricatore?",
     "exRo": "Telefonul meu e descărcat, ai un încărcător?",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Ho il telefono scarico",
+      "La batteria è scarica"
+    ]
   },
   {
     "id": "p12",
@@ -1718,7 +2363,14 @@ const DEFAULT_VOCAB = [
     "pron": "nes-sun pro-ble-ma",
     "exIt": "Tranquillo, nessun problema!",
     "exRo": "Stai liniștit, nicio problemă!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Non c'è problema",
+      "Non fa niente",
+      "Tranquillo",
+      "Tutto a posto",
+      "Figurati"
+    ]
   },
   {
     "id": "p13",
@@ -1728,7 +2380,12 @@ const DEFAULT_VOCAB = [
     "pron": "lo scher-mo",
     "exIt": "Lo schermo del computer è molto nitido.",
     "exRo": "Ecranul calculatorului este foarte clar.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Il monitor",
+      "Il display",
+      "Schermo"
+    ]
   },
   {
     "id": "p14",
@@ -1758,7 +2415,11 @@ const DEFAULT_VOCAB = [
     "pron": "lo scon-tri-no",
     "exIt": "Tieni sempre lo scontrino dopo aver pagato.",
     "exRo": "Păstrează mereu bonul după ce ai plătit.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "La ricevuta",
+      "Scontrino"
+    ]
   },
   {
     "id": "p17",
@@ -1768,7 +2429,12 @@ const DEFAULT_VOCAB = [
     "pron": "lat-treț-țo",
     "exIt": "Ho bisogno di un attrezzo per il legno.",
     "exRo": "Am nevoie de o unealtă pentru lemn.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Lo strumento",
+      "L'utensile",
+      "Attrezzo"
+    ]
   },
   {
     "id": "p18",
@@ -1798,7 +2464,11 @@ const DEFAULT_VOCAB = [
     "pron": "il pro-get-to",
     "exIt": "Sto lavorando a un nuovo progetto.",
     "exRo": "Lucrez la un proiect nou.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Il piano",
+      "Progetto"
+    ]
   },
   {
     "id": "f01",
@@ -1820,7 +2490,12 @@ const DEFAULT_VOCAB = [
     "exIt": "Guarda che bel panorama!",
     "exRo": "Privește ce panoramă frumoasă!",
     "level": "A1",
-    "note": "'A păzi' este sorvegliare / fare la guardia."
+    "note": "'A păzi' este sorvegliare / fare la guardia.",
+    "alt": [
+      "Osservare",
+      "Vedere",
+      "Mirare"
+    ]
   },
   {
     "id": "f03",
@@ -1831,7 +2506,12 @@ const DEFAULT_VOCAB = [
     "exIt": "L'autobus si ferma davanti alla scuola.",
     "exRo": "Autobuzul se oprește în fața școlii.",
     "level": "A2",
-    "note": "De aici vine 'la fermata' = stația."
+    "note": "De aici vine 'la fermata' = stația.",
+    "alt": [
+      "Arrestare",
+      "Bloccare",
+      "Stoppare"
+    ]
   },
   {
     "id": "f04",
@@ -1842,7 +2522,11 @@ const DEFAULT_VOCAB = [
     "exIt": "Questo negozio vende libri usati.",
     "exRo": "Acest magazin vinde cărți second-hand.",
     "level": "A1",
-    "note": "'Magazzino' înseamnă depozit!"
+    "note": "'Magazzino' înseamnă depozit!",
+    "alt": [
+      "La bottega",
+      "Negozio"
+    ]
   },
   {
     "id": "f05",
@@ -1853,7 +2537,11 @@ const DEFAULT_VOCAB = [
     "exIt": "Le scatole sono tutte nel magazzino.",
     "exRo": "Cutiile sunt toate în depozit.",
     "level": "A2",
-    "note": "Pentru magazin spui 'negozio'."
+    "note": "Pentru magazin spui 'negozio'.",
+    "alt": [
+      "Il deposito",
+      "Magazzino"
+    ]
   },
   {
     "id": "f06",
@@ -1864,7 +2552,12 @@ const DEFAULT_VOCAB = [
     "exIt": "Questo cuscino è davvero morbido.",
     "exRo": "Perna aceasta este chiar moale.",
     "level": "A2",
-    "note": "'Morbid' în italiană este morboso."
+    "note": "'Morbid' în italiană este morboso.",
+    "alt": [
+      "Soffice",
+      "Tenero",
+      "Delicato"
+    ]
   },
   {
     "id": "f07",
@@ -1886,7 +2579,11 @@ const DEFAULT_VOCAB = [
     "exIt": "A Natale invitiamo tutti i parenti.",
     "exRo": "De Crăciun invităm toate rudele.",
     "level": "A2",
-    "note": "'Părinții' se spune 'i genitori'!"
+    "note": "'Părinții' se spune 'i genitori'!",
+    "alt": [
+      "I familiari",
+      "Parenti"
+    ]
   },
   {
     "id": "f09",
@@ -1908,7 +2605,12 @@ const DEFAULT_VOCAB = [
     "exIt": "La mia stanza ha una grande finestra.",
     "exRo": "Camera mea are o fereastră mare.",
     "level": "A1",
-    "note": "Atenție: 'camera' se folosește des la hotel sau dormitor."
+    "note": "Atenție: 'camera' se folosește des la hotel sau dormitor.",
+    "alt": [
+      "La camera",
+      "Stanza",
+      "Camera"
+    ]
   },
   {
     "id": "f11",
@@ -1919,7 +2621,13 @@ const DEFAULT_VOCAB = [
     "exIt": "Bevo un tè caldo d'inverno.",
     "exRo": "Beau un ceai cald iarna.",
     "level": "A1",
-    "note": "Sună a 'cold' din engleză, dar înseamnă exact opusul!"
+    "note": "Sună a 'cold' din engleză, dar înseamnă exact opusul!",
+    "alt": [
+      "Bollente",
+      "Tiepido",
+      "Caloroso",
+      "Calda"
+    ]
   },
   {
     "id": "f12",
@@ -1930,7 +2638,11 @@ const DEFAULT_VOCAB = [
     "exIt": "Oggi fa davvero brutto tempo.",
     "exRo": "Azi este o vreme chiar urâtă.",
     "level": "A1",
-    "note": "'Brut' (la greutate) este lordo."
+    "note": "'Brut' (la greutate) este lordo.",
+    "alt": [
+      "Orribile",
+      "Sgradevole"
+    ]
   },
   {
     "id": "f13",
@@ -1941,7 +2653,10 @@ const DEFAULT_VOCAB = [
     "exIt": "Restiamo qui ancora dieci minuti.",
     "exRo": "Rămânem aici încă zece minute.",
     "level": "A2",
-    "note": "'A se odihni' este riposare."
+    "note": "'A se odihni' este riposare.",
+    "alt": [
+      "Rimanere"
+    ]
   },
   {
     "id": "f14",
@@ -1974,7 +2689,14 @@ const DEFAULT_VOCAB = [
     "exIt": "È strano che non abbia risposto.",
     "exRo": "E ciudat că nu a răspuns.",
     "level": "A2",
-    "note": "'Strano' NU înseamnă străin ('straniero')."
+    "note": "'Strano' NU înseamnă străin ('straniero').",
+    "alt": [
+      "Strano",
+      "Raro",
+      "Bizzarro",
+      "Curioso",
+      "Insolito"
+    ]
   },
   {
     "id": "f17",
@@ -1996,7 +2718,12 @@ const DEFAULT_VOCAB = [
     "exIt": "È un ragazzo molto educato.",
     "exRo": "Este un băiat foarte politicos.",
     "level": "A2",
-    "note": "'Instruit / școlit' este istruito."
+    "note": "'Instruit / școlit' este istruito.",
+    "alt": [
+      "Cortese",
+      "Gentile",
+      "Garbato"
+    ]
   },
   {
     "id": "f19",
@@ -2007,7 +2734,12 @@ const DEFAULT_VOCAB = [
     "exIt": "Sbrigati, altrimenti perdiamo il treno!",
     "exRo": "Grăbește-te, altfel pierdem trenul!",
     "level": "B1",
-    "note": "Foarte folosit în vorbirea zilnică."
+    "note": "Foarte folosit în vorbirea zilnică.",
+    "alt": [
+      "Affrettarsi",
+      "Fare in fretta",
+      "Muoversi"
+    ]
   },
   {
     "id": "f20",
@@ -2029,7 +2761,13 @@ const DEFAULT_VOCAB = [
     "exIt": "Dove andiamo stasera? — Boh, vediamo!",
     "exRo": "Unde mergem diseară? — Habar n-am, vedem!",
     "level": "A2",
-    "note": "Cuvântul #1 din italiana vorbită zilnic."
+    "note": "Cuvântul #1 din italiana vorbită zilnic.",
+    "alt": [
+      "Non lo so",
+      "Chi lo sa",
+      "Mah",
+      "Non saprei"
+    ]
   },
   {
     "id": "s02",
@@ -2040,7 +2778,13 @@ const DEFAULT_VOCAB = [
     "exIt": "Vinciamo la partita? — Magari!",
     "exRo": "Câștigăm meciul? — De-ar fi așa!",
     "level": "A2",
-    "note": "Exprimă o dorință puternică sau un 'poate'."
+    "note": "Exprimă o dorință puternică sau un 'poate'.",
+    "alt": [
+      "Magari",
+      "Speriamo",
+      "Volentieri",
+      "Fosse vero"
+    ]
   },
   {
     "id": "s03",
@@ -2051,7 +2795,14 @@ const DEFAULT_VOCAB = [
     "exIt": "Dai, vieni anche tu con noi!",
     "exRo": "Hai, vino și tu cu noi!",
     "level": "A1",
-    "note": "Folosit pentru încurajare sau uimire."
+    "note": "Folosit pentru încurajare sau uimire.",
+    "alt": [
+      "Dai",
+      "Forza",
+      "Su",
+      "Avanti",
+      "Andiamo"
+    ]
   },
   {
     "id": "s04",
@@ -2062,7 +2813,15 @@ const DEFAULT_VOCAB = [
     "exIt": "Scusa il disturbo! — Ma figurati!",
     "exRo": "Scuze de deranj! — Nici vorbă!",
     "level": "A2",
-    "note": "Cel mai natural răspuns la 'Grazie' sau 'Scusa'."
+    "note": "Cel mai natural răspuns la 'Grazie' sau 'Scusa'.",
+    "alt": [
+      "Figurati",
+      "Ma figurati",
+      "Prego",
+      "Di niente",
+      "Non c'è di che",
+      "Si figuri"
+    ]
   },
   {
     "id": "s05",
@@ -2073,7 +2832,13 @@ const DEFAULT_VOCAB = [
     "exIt": "Pizza e film stasera? — Sì, ci sta!",
     "exRo": "Pizza și film diseară? — Da, merge!",
     "level": "B1",
-    "note": "Super popular printre tineri."
+    "note": "Super popular printre tineri.",
+    "alt": [
+      "Va bene",
+      "D'accordo",
+      "Suona bene",
+      "Perfetto"
+    ]
   },
   {
     "id": "s06",
@@ -2084,7 +2849,14 @@ const DEFAULT_VOCAB = [
     "exIt": "Hai fatto questa app da solo? Che figata!",
     "exRo": "Ai făcut aplicația asta singur? Ce tare!",
     "level": "B1",
-    "note": "Colocvial, între prieteni."
+    "note": "Colocvial, între prieteni.",
+    "alt": [
+      "Che bello",
+      "Fantastico",
+      "Bellissimo",
+      "Forte",
+      "Figo"
+    ]
   },
   {
     "id": "s07",
@@ -2095,7 +2867,13 @@ const DEFAULT_VOCAB = [
     "exIt": "Ha smesso di piovere. — Meno male!",
     "exRo": "A încetat să plouă. — Slavă Domnului!",
     "level": "A2",
-    "note": "Exprimă ușurare imediată."
+    "note": "Exprimă ușurare imediată.",
+    "alt": [
+      "Per fortuna",
+      "Meno male",
+      "Fortunatamente",
+      "Grazie a Dio"
+    ]
   },
   {
     "id": "s08",
@@ -2106,7 +2884,11 @@ const DEFAULT_VOCAB = [
     "exIt": "Non vedo l'ora di andare in montagna!",
     "exRo": "Abia aștept să merg la munte!",
     "level": "A2",
-    "note": "Literal: 'nu văd ora'."
+    "note": "Literal: 'nu văd ora'.",
+    "alt": [
+      "Non vedo l'ora di",
+      "Aspetto con ansia"
+    ]
   },
   {
     "id": "s09",
@@ -2117,7 +2899,13 @@ const DEFAULT_VOCAB = [
     "exIt": "Mamma mia, quanto traffico c'è oggi!",
     "exRo": "Vai de mine, cât trafic e azi!",
     "level": "A1",
-    "note": "Exprimă uimire, frustrare sau entuziasm."
+    "note": "Exprimă uimire, frustrare sau entuziasm.",
+    "alt": [
+      "Mamma mia",
+      "Oddio",
+      "Cavolo",
+      "Accidenti"
+    ]
   },
   {
     "id": "s10",
@@ -2128,7 +2916,14 @@ const DEFAULT_VOCAB = [
     "exIt": "Tranquillo, ci penso io!",
     "exRo": "Stai liniștit, mă ocup eu!",
     "level": "A1",
-    "note": "Extrem de des folosit de italieni."
+    "note": "Extrem de des folosit de italieni.",
+    "alt": [
+      "Calmo",
+      "Stai tranquillo",
+      "Non ti preoccupare",
+      "Nessun problema",
+      "Sereno"
+    ]
   },
   {
     "id": "s11",
@@ -2139,7 +2934,13 @@ const DEFAULT_VOCAB = [
     "exIt": "Allora, da dove cominciamo?",
     "exRo": "Deci, de unde începem?",
     "level": "A1",
-    "note": "Cuvânt de legătură esențial în conversație."
+    "note": "Cuvânt de legătură esențial în conversație.",
+    "alt": [
+      "Quindi",
+      "Dunque",
+      "Beh",
+      "Ebbene"
+    ]
   },
   {
     "id": "s12",
@@ -2150,7 +2951,11 @@ const DEFAULT_VOCAB = [
     "exIt": "È gratis, cioè non devi pagare nulla.",
     "exRo": "E gratis, adică nu trebuie să plătești nimic.",
     "level": "A2",
-    "note": "Echivalentul exact al lui 'adică'."
+    "note": "Echivalentul exact al lui 'adică'.",
+    "alt": [
+      "Ovvero",
+      "Voglio dire"
+    ]
   },
   {
     "id": "s13",
@@ -2161,7 +2966,14 @@ const DEFAULT_VOCAB = [
     "exIt": "Quindi giriamo a destra? — Esatto!",
     "exRo": "Deci facem la dreapta? — Exact!",
     "level": "A1",
-    "note": "Răspuns scurt și natural."
+    "note": "Răspuns scurt și natural.",
+    "alt": [
+      "Esatto",
+      "Giusto",
+      "Proprio così",
+      "Infatti",
+      "Preciso"
+    ]
   },
   {
     "id": "s14",
@@ -2172,7 +2984,13 @@ const DEFAULT_VOCAB = [
     "exIt": "Tuo fratello è proprio un ragazzo in gamba.",
     "exRo": "Fratele tău e chiar un băiat priceput.",
     "level": "B1",
-    "note": "Compliment foarte apreciat în Italia."
+    "note": "Compliment foarte apreciat în Italia.",
+    "alt": [
+      "Bravo",
+      "Capace",
+      "Sveglio",
+      "Intelligente"
+    ]
   },
   {
     "id": "s15",
@@ -2183,7 +3001,13 @@ const DEFAULT_VOCAB = [
     "exIt": "Ho un sacco di cose da fare oggi.",
     "exRo": "Am o grămadă de lucruri de făcut azi.",
     "level": "A2",
-    "note": "Alternativă naturală la 'molto'."
+    "note": "Alternativă naturală la 'molto'.",
+    "alt": [
+      "Un sacco di",
+      "Molto",
+      "Tanto",
+      "Un mucchio di"
+    ]
   },
   {
     "id": "s16",
@@ -2194,7 +3018,12 @@ const DEFAULT_VOCAB = [
     "exIt": "Il museo è chiuso? Che peccato!",
     "exRo": "Muzeul e închis? Ce păcat!",
     "level": "A2",
-    "note": "Expresie clasică de regret."
+    "note": "Expresie clasică de regret.",
+    "alt": [
+      "Peccato",
+      "Che peccato",
+      "Purtroppo"
+    ]
   },
   {
     "id": "s17",
@@ -2238,7 +3067,13 @@ const DEFAULT_VOCAB = [
     "exIt": "Hai controllato il codice? — Tutto a posto!",
     "exRo": "Ai verificat codul? — Totul în regulă!",
     "level": "A1",
-    "note": "Echivalent cu 'all good'."
+    "note": "Echivalent cu 'all good'.",
+    "alt": [
+      "Tutto bene",
+      "Tutto ok",
+      "Apposto",
+      "Perfetto"
+    ]
   },
   {
     "id": "g01",
@@ -2258,7 +3093,13 @@ const DEFAULT_VOCAB = [
     "pron": "la vet-ta",
     "exIt": "Dopo cinque ore siamo arrivati in vetta.",
     "exRo": "După cinci ore am ajuns pe vârf.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "La cima",
+      "Cima",
+      "Vetta",
+      "Il picco"
+    ]
   },
   {
     "id": "g03",
@@ -2268,7 +3109,12 @@ const DEFAULT_VOCAB = [
     "pron": "il bos-co",
     "exIt": "Il sentiero attraversa un bosco silenzioso.",
     "exRo": "Poteca traversează o pădure liniștită.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "La foresta",
+      "Foresta",
+      "Bosco"
+    ]
   },
   {
     "id": "g04",
@@ -2388,7 +3234,12 @@ const DEFAULT_VOCAB = [
     "pron": "la pie-tra",
     "exIt": "Il ponte antico è costruito in pietra.",
     "exRo": "Podul vechi este construit din piatră.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Il sasso",
+      "La roccia",
+      "Pietra"
+    ]
   },
   {
     "id": "g16",
@@ -2398,7 +3249,11 @@ const DEFAULT_VOCAB = [
     "pron": "lal-ba",
     "exIt": "Siamo partiti all'alba per evitare il caldo.",
     "exRo": "Am plecat în zori ca să evităm căldura.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Il sorgere del sole",
+      "Alba"
+    ]
   },
   {
     "id": "g17",
@@ -2418,7 +3273,11 @@ const DEFAULT_VOCAB = [
     "pron": "il ri-fu-gio",
     "exIt": "Ci fermiamo al rifugio per mangiare qualcosa.",
     "exRo": "Ne oprim la cabană să mâncăm ceva.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "La baita",
+      "Rifugio"
+    ]
   },
   {
     "id": "g19",
@@ -2428,7 +3287,12 @@ const DEFAULT_VOCAB = [
     "pron": "la sa-li-ta",
     "exIt": "L'ultima salita è ripida ma breve.",
     "exRo": "Ultimul urcuș este abrupt, dar scurt.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "La pendenza",
+      "L'ascesa",
+      "Salita"
+    ]
   },
   {
     "id": "g20",
@@ -2438,7 +3302,12 @@ const DEFAULT_VOCAB = [
     "pron": "il pa-no-ra-ma",
     "exIt": "Da qui si gode un panorama spettacolare.",
     "exRo": "De aici te bucuri de o priveliște spectaculoasă.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "La vista",
+      "Il paesaggio",
+      "Panorama"
+    ]
   },
   {
     "id": "h01",
@@ -2448,7 +3317,12 @@ const DEFAULT_VOCAB = [
     "pron": "la ca-za",
     "exIt": "La nostra casa ha un bel giardino.",
     "exRo": "Casa noastră are o grădină frumoasă.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "L'abitazione",
+      "L'appartamento",
+      "Casa"
+    ]
   },
   {
     "id": "h02",
@@ -2458,7 +3332,11 @@ const DEFAULT_VOCAB = [
     "pron": "il cor-ti-le",
     "exIt": "Mi alleno ogni mattina nel cortile.",
     "exRo": "Mă antrenez în fiecare dimineață în curte.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Il giardino",
+      "Cortile"
+    ]
   },
   {
     "id": "h03",
@@ -2498,7 +3376,11 @@ const DEFAULT_VOCAB = [
     "pron": "la scri-va-nia",
     "exIt": "Tengo la scrivania sempre in ordine.",
     "exRo": "Îmi țin biroul mereu în ordine.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Il tavolo",
+      "Scrivania"
+    ]
   },
   {
     "id": "h07",
@@ -2588,7 +3470,11 @@ const DEFAULT_VOCAB = [
     "pron": "ri-po-za-re",
     "exIt": "Dopo lo studio devo riposare un po'.",
     "exRo": "După învățat trebuie să mă odihnesc puțin.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Riposarsi",
+      "Rilassarsi"
+    ]
   },
   {
     "id": "h16",
@@ -2598,7 +3484,12 @@ const DEFAULT_VOCAB = [
     "pron": "pu-li-re",
     "exIt": "Devo pulire la mia stanza sabato.",
     "exRo": "Trebuie să fac curat în camera mea sâmbătă.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Lavare",
+      "Riordinare",
+      "Sistemare"
+    ]
   },
   {
     "id": "h17",
@@ -2618,7 +3509,11 @@ const DEFAULT_VOCAB = [
     "pron": "il ta-vo-lo",
     "exIt": "Mettiamo la scacchiera sul tavolo.",
     "exRo": "Punem tabla de șah pe masă.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "La tavola",
+      "Tavolo"
+    ]
   },
   {
     "id": "h19",
@@ -2638,7 +3533,12 @@ const DEFAULT_VOCAB = [
     "pron": "la-bi-tu-di-ne",
     "exIt": "Una buona abitudine cambia tutto.",
     "exRo": "Un obicei bun schimbă totul.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "La routine",
+      "Il costume",
+      "Abitudine"
+    ]
   },
   {
     "id": "e01",
@@ -2758,7 +3658,12 @@ const DEFAULT_VOCAB = [
     "pron": "le-za-me",
     "exIt": "Mi preparo bene per l'esame finale.",
     "exRo": "Mă pregătesc bine pentru examenul final.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "La prova",
+      "Il test",
+      "Esame"
+    ]
   },
   {
     "id": "e13",
@@ -2768,7 +3673,12 @@ const DEFAULT_VOCAB = [
     "pron": "le-zer-ci-țio",
     "exIt": "Ho finito tutti gli esercizi di oggi.",
     "exRo": "Am terminat toate exercițiile de azi.",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Il compito",
+      "La pratica",
+      "Esercizio"
+    ]
   },
   {
     "id": "e14",
@@ -2778,7 +3688,12 @@ const DEFAULT_VOCAB = [
     "pron": "la do-man-da",
     "exIt": "Posso fare una domanda al professore?",
     "exRo": "Pot pune o întrebare profesorului?",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Il quesito",
+      "La richiesta",
+      "Domanda"
+    ]
   },
   {
     "id": "e15",
@@ -2798,7 +3713,12 @@ const DEFAULT_VOCAB = [
     "pron": "ler-ro-re",
     "exIt": "Impariamo molto dai nostri errori.",
     "exRo": "Învățăm mult din greșelile noastre.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Lo sbaglio",
+      "Sbaglio",
+      "Errore"
+    ]
   },
   {
     "id": "e17",
@@ -2818,7 +3738,12 @@ const DEFAULT_VOCAB = [
     "pron": "il di-ze-nyo",
     "exIt": "Il disegno tecnico richiede precisione.",
     "exRo": "Desenul tehnic necesită precizie.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Lo schizzo",
+      "Il progetto",
+      "Disegno"
+    ]
   },
   {
     "id": "e19",
@@ -2838,7 +3763,12 @@ const DEFAULT_VOCAB = [
     "pron": "la con-cen-tra-țio-ne",
     "exIt": "Senza distrazioni ho più concentrazione.",
     "exRo": "Fără distrageri am mai multă concentrare.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "L'attenzione",
+      "Il focus",
+      "Concentrazione"
+    ]
   },
   {
     "id": "x01",
@@ -2848,7 +3778,12 @@ const DEFAULT_VOCAB = [
     "pron": "pri-ma di tut-to",
     "exIt": "Prima di tutto dobbiamo capire il problema.",
     "exRo": "În primul rând trebuie să înțelegem problema.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Innanzitutto",
+      "Anzitutto",
+      "Per prima cosa"
+    ]
   },
   {
     "id": "x02",
@@ -2858,7 +3793,11 @@ const DEFAULT_VOCAB = [
     "pron": "a pro-po-zi-to",
     "exIt": "A proposito, hai visto quel film?",
     "exRo": "Apropo, ai văzut filmul acela?",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Tra l'altro",
+      "Già che ci siamo"
+    ]
   },
   {
     "id": "x03",
@@ -2868,7 +3807,12 @@ const DEFAULT_VOCAB = [
     "pron": "in fin dei con-ti",
     "exIt": "In fin dei conti è stata una buona scelta.",
     "exRo": "La urma urmei a fost o alegere bună.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Tutto sommato",
+      "Alla fine",
+      "In fondo"
+    ]
   },
   {
     "id": "x04",
@@ -2878,7 +3822,13 @@ const DEFAULT_VOCAB = [
     "pron": "a di-re il ve-ro",
     "exIt": "A dire il vero non me l'aspettavo.",
     "exRo": "Ca să spun adevărul, nu mă așteptam.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "A essere sincero",
+      "Sinceramente",
+      "In realtà",
+      "Onestamente"
+    ]
   },
   {
     "id": "x05",
@@ -2888,7 +3838,12 @@ const DEFAULT_VOCAB = [
     "pron": "po-co a po-co",
     "exIt": "Poco a poco l'italiano diventa naturale.",
     "exRo": "Puțin câte puțin italiana devine naturală.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Piano piano",
+      "Gradualmente",
+      "Man mano"
+    ]
   },
   {
     "id": "x06",
@@ -2898,7 +3853,13 @@ const DEFAULT_VOCAB = [
     "pron": "al-lim-prov-vi-zo",
     "exIt": "All'improvviso ha iniziato a nevicare.",
     "exRo": "Deodată a început să ningă.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Improvvisamente",
+      "Di colpo",
+      "D'un tratto",
+      "Subito"
+    ]
   },
   {
     "id": "x07",
@@ -2908,7 +3869,13 @@ const DEFAULT_VOCAB = [
     "pron": "da so-lo",
     "exIt": "Ho imparato a programmare da solo.",
     "exRo": "Am învățat să programez singur.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Solo",
+      "Da sola",
+      "Autonomamente",
+      "Per conto mio"
+    ]
   },
   {
     "id": "x08",
@@ -2918,7 +3885,13 @@ const DEFAULT_VOCAB = [
     "pron": "di so-li-to",
     "exIt": "Di solito studio la mattina presto.",
     "exRo": "De obicei studiez dimineața devreme.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Normalmente",
+      "Generalmente",
+      "Solitamente",
+      "Spesso"
+    ]
   },
   {
     "id": "x09",
@@ -2928,7 +3901,11 @@ const DEFAULT_VOCAB = [
     "pron": "al-me-no",
     "exIt": "Leggo almeno venti minuti al giorno.",
     "exRo": "Citesc cel puțin douăzeci de minute pe zi.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Perlomeno",
+      "Quantomeno"
+    ]
   },
   {
     "id": "x10",
@@ -2938,7 +3915,12 @@ const DEFAULT_VOCAB = [
     "pron": "in-ve-ce",
     "exIt": "Io preferisco la montagna, lui invece il mare.",
     "exRo": "Eu prefer muntele, el în schimb marea.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Al contrario",
+      "Piuttosto",
+      "Mentre"
+    ]
   },
   {
     "id": "x11",
@@ -2948,7 +3930,14 @@ const DEFAULT_VOCAB = [
     "pron": "cuin-di",
     "exIt": "Ho finito i compiti, quindi posso uscire.",
     "exRo": "Am terminat temele, deci pot ieși.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Dunque",
+      "Allora",
+      "Perciò",
+      "Così",
+      "Pertanto"
+    ]
   },
   {
     "id": "x12",
@@ -2958,7 +3947,13 @@ const DEFAULT_VOCAB = [
     "pron": "no-nos-tan-te",
     "exIt": "Siamo usciti nonostante il vento freddo.",
     "exRo": "Am ieșit în ciuda vântului rece.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Malgrado",
+      "Sebbene",
+      "Benché",
+      "Anche se"
+    ]
   },
   {
     "id": "x13",
@@ -2968,7 +3963,12 @@ const DEFAULT_VOCAB = [
     "pron": "ma-ga-ri fos-se ve-ro",
     "exIt": "Un mese di vacanza? Magari fosse vero!",
     "exRo": "O lună de vacanță? De-ar fi adevărat!",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Magari",
+      "Speriamo",
+      "Fosse vero"
+    ]
   },
   {
     "id": "x14",
@@ -2978,7 +3978,12 @@ const DEFAULT_VOCAB = [
     "pron": "a-ve-re fret-ta",
     "exIt": "Scusa, oggi ho un po' di fretta.",
     "exRo": "Scuze, azi sunt puțin pe grabă.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Sbrigarsi",
+      "Essere di fretta",
+      "Ho fretta"
+    ]
   },
   {
     "id": "x15",
@@ -2988,7 +3993,13 @@ const DEFAULT_VOCAB = [
     "pron": "fa-re at-ten-țio-ne",
     "exIt": "Fai attenzione sul sentiero bagnato.",
     "exRo": "Ai grijă pe poteca udă.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Stare attento",
+      "Badare",
+      "Fai attenzione",
+      "Attento"
+    ]
   },
   {
     "id": "x16",
@@ -2998,7 +4009,11 @@ const DEFAULT_VOCAB = [
     "pron": "met-ter-si dac-cor-do",
     "exIt": "Ci mettiamo d'accordo sull'orario stasera.",
     "exRo": "Ne înțelegem asupra orei diseară.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Accordarsi",
+      "Trovare un accordo"
+    ]
   },
   {
     "id": "x17",
@@ -3008,7 +4023,11 @@ const DEFAULT_VOCAB = [
     "pron": "ren-der-si con-to",
     "exIt": "Non mi ero reso conto che fosse così tardi.",
     "exRo": "Nu mi-am dat seama că e așa târziu.",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Accorgersi",
+      "Capire"
+    ]
   },
   {
     "id": "x18",
@@ -3018,7 +4037,12 @@ const DEFAULT_VOCAB = [
     "pron": "a-ve-re vo-lya di",
     "exIt": "Ho voglia di una bella passeggiata.",
     "exRo": "Am chef de o plimbare faină.",
-    "level": "A2"
+    "level": "A2",
+    "alt": [
+      "Avere voglia",
+      "Desiderare",
+      "Ho voglia di"
+    ]
   },
   {
     "id": "x19",
@@ -3028,7 +4052,14 @@ const DEFAULT_VOCAB = [
     "pron": "non fa nien-te",
     "exIt": "Hai dimenticato la penna? Non fa niente!",
     "exRo": "Ai uitat pixul? Nu face nimic!",
-    "level": "A1"
+    "level": "A1",
+    "alt": [
+      "Non importa",
+      "Nessun problema",
+      "Fa niente",
+      "Tranquillo",
+      "Figurati"
+    ]
   },
   {
     "id": "x20",
@@ -3038,6 +4069,11 @@ const DEFAULT_VOCAB = [
     "pron": "an-da-re a buon fi-ne",
     "exIt": "Il nostro progetto è andato a buon fine!",
     "exRo": "Proiectul nostru a reușit cu bine!",
-    "level": "B1"
+    "level": "B1",
+    "alt": [
+      "Riuscire",
+      "Avere successo",
+      "Funzionare"
+    ]
   }
 ];
