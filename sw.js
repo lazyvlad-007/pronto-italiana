@@ -1,17 +1,19 @@
-const CACHE_NAME = 'pronto-italiana-v6';
+const CACHE_NAME = 'pronto-italiana-v7';
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./storage.js",
   "./audio.js",
+  "./recorder.js",
   "./fx.js",
   "./data-vocab.js",
   "./data-drills.js",
   "./data-immersion.js",
-  "./course-data.js",
+  "./data-studio.js",
   "./app.js",
-  "./lesson.js",
+  "./studios.js",
+  "./vocab.json",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
